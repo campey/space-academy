@@ -1,0 +1,157 @@
+# Meerkat Space Academy — Design Spec
+
+Working title: **Meerkat Space Academy** (repo: `space-academy`).
+Date: 2026-11-13. Status: draft for review.
+
+## 1. Purpose
+
+A mobile app of short mini-games that teach the key mechanics of Kitten Space
+Agency (KSA) one at a time, in the style of Duolingo's chess lessons. KSA is a
+large game with a steep learning curve; the app lets a player master one
+concept per lesson before moving on.
+
+- **Audience:** the author first, then other KSA players.
+- **Success:** a player who has never flown in KSA can finish Unit 1 and
+  correctly explain, and apply, prograde/retrograde burns, apoapsis,
+  periapsis, circularising and escape velocity.
+- **Not a goal:** connecting to or reading data from KSA itself.
+
+## 2. Decisions already made
+
+| Topic | Decision |
+| --- | --- |
+| Engine / language | Godot 4, GDScript. Chosen because the app is mini-games first; C# and BRUTAL were considered and rejected (BRUTAL is a Windows/Linux Vulkan framework with no mobile target and no renderer). |
+| Platforms | Android and iOS from one project. Android is the development target; iOS export needs macOS, Xcode and an Apple developer account. |
+| Content scope | A mixed path (orbital mechanics, building/staging, piloting) eventually; **v1 is Unit 1 only**. |
+| Teaching method | Semantic waves (Raspberry Pi Foundation framework): every lesson moves concrete → abstract → concrete. |
+| Assets and data | Original art and values. Real KSA assets are not used (RocketWerkz permission unknown). |
+| Physics values | Real equations on a fictional **toy planet** first; real KSA values later as a data change. |
+| Name / mascot | Meerkats are instructor and students; a space kitten is an unlockable skin. Name and mascot are swappable data (see 8). |
+
+## 3. Lesson structure (semantic wave)
+
+Each lesson is 5–6 short levels (about 3 minutes):
+
+1. **Concrete (2 levels):** play with no jargon. The first level is nearly unfailable.
+2. **Abstract (1 card):** one line names what the player just saw, with a simple
+   visual ("That highest point is the apoapsis."). A fuller explanation is
+   available if the player is stuck.
+3. **Concrete again (2 levels):** apply the idea to a goal ("get your apoapsis above the line").
+4. **Repack (1 level):** the same skill in technical language ("raise apoapsis to 300 km").
+
+Scoring is 1–3 stars; one star unlocks the next lesson. v1 has no hearts,
+streaks, timers or notifications.
+
+## 4. Unit 1: Orbital basics (7 lessons)
+
+| # | Lesson | Concept | Control |
+| --- | --- | --- | --- |
+| 1 | Yeet | Gravity; launch speed and angle give an arc | Slingshot |
+| 2 | Higher | More speed means higher apoapsis | Slingshot |
+| 3 | Around the world | Sideways speed is why an orbit works | Slingshot |
+| 4 | Ellipse | Orbits stretch; periapsis and apoapsis | Slingshot |
+| 5 | Prograde and retrograde | Burn direction changes the orbit | Burn |
+| 6 | Circularise | Burn at apoapsis to round the orbit | Burn |
+| 7 | Escape | Escape velocity | Slingshot |
+
+The slingshot gives an instant launch velocity, which real rockets do not.
+Lessons 1–4 and 7 teach the intuition (speed and direction decide the orbit);
+lessons 5–6 use continuous burns, which bridge to real KSA flight.
+
+## 5. Architecture
+
+Four layers; dependencies point downward only.
+
+1. **`core/orbit`** — pure GDScript, no scene nodes. Two-body maths: circular
+   and escape speed, orbital elements from a position/velocity state
+   (apoapsis, periapsis, eccentricity), sampled trajectory points for the
+   preview.
+2. **`minigames/`** — scenes. v1 has `slingshot` and `burn`. Each receives a
+   `LevelConfig` and emits `completed(result)`. Adding a mini-game means
+   adding a folder.
+3. **`lessons/`** — data files plus a **lesson runner** that plays the wave
+   sequence (play, name, apply, repack) and scores stars. Adding a lesson
+   means adding data.
+4. **`app/`** — shell: lesson map, progress store, settings.
+
+### Directory layout
+
+```
+project.godot
+core/orbit/            # pure maths + tests
+minigames/slingshot/
+minigames/burn/
+lessons/unit1/         # one data file per lesson
+app/                   # map, runner, progress store, settings
+branding/              # name, mascot, flavour text (swappable)
+tests/
+docs/superpowers/specs/
+```
+
+### Physics and grading
+
+- **Toy planet (level data):** radius 100 km, gravitational parameter
+  μ = 4.0 × 10¹¹ m³/s², no atmosphere. At a launch radius of 120 km, circular
+  speed is about 1,826 m/s and escape speed about 2,582 m/s. Planet values
+  live in `LevelConfig`, so real KSA values are a later data change.
+- **Grading is analytic.** After a launch or burn, apoapsis, periapsis and
+  outcome (`crashed`, `orbit`, `escaped`) come from orbital elements via
+  vis-viva, not from simulation noise. A bound orbit with periapsis below the
+  planet radius counts as `crashed`.
+- **The simulation is for visuals and the preview.** A fixed-timestep
+  integrator (velocity Verlet) moves the meerkat and draws the preview; it
+  does not decide the result.
+
+### `LevelConfig` (data)
+
+Planet (radius, μ), launch radius, allowed controls (slingshot or burn), burn
+acceleration (burn levels), goal type and thresholds (for example
+`apoapsis_above`, `periapsis_above`, `circular_within`, `escape`), star
+thresholds, preview mode (full, fading, off), a `reference_solution` that
+should earn 3 stars, and the naming-card text and visual id for the lesson.
+
+### Progress store
+
+A local JSON file under `user://`: schema version, per-lesson best stars and
+unlocked flag. No accounts or backend in v1.
+
+## 6. Data flow (per level)
+
+`LevelConfig` → mini-game scene → player input (slingshot pull or burn) →
+`core/orbit` computes the launch/burn state → integrator and preview draw it →
+result (`apoapsis`, `periapsis`, outcome) → lesson runner checks the goal and
+awards stars → progress store saves them.
+
+## 7. Testing
+
+- **Orbit maths** against known answers: circular speed √(μ/r), escape speed
+  √(2μ/r), and energy conserved over thousands of integrator steps within a
+  tolerance. Run headless with the GUT test framework (version to be confirmed
+  against the chosen Godot release in the plan).
+- **Reference solutions:** every level carries a reference input worth 3
+  stars; one test runs all of them, so unsolvable or broken levels fail CI.
+- **Progress store:** save/load round trip; a corrupted file is backed up and
+  reset instead of crashing.
+- **Data validation:** level and lesson files are validated on load and in
+  tests, and an invalid file fails loudly.
+- **Manual:** feel and touch controls are checked on a real phone for each lesson.
+
+## 8. Swappable name and mascot
+
+The title, mascot art, instructor name and flavour text live in `branding/` as
+data, so renaming or reskinning changes no code. Before publishing, check the
+MeerKAT facility name (South African Radio Astronomy Observatory) and the use
+of "Space" and "Academy" next to Kitten Space Agency's name against RocketWerkz's
+fan-project policy.
+
+## 9. Out of scope for v1
+
+Units 2 and 3 (building/staging, piloting), accounts and backend, hearts,
+streaks, notifications, in-app purchases, real KSA art and data, and sound
+beyond minimal effects.
+
+## 10. Assumptions to verify in the plan
+
+- Current stable Godot 4 release and its Android/iOS export requirements.
+- GUT version compatible with that release.
+- Touch-input behaviour of the slingshot on small screens (tested on device).
