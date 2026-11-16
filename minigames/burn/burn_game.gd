@@ -14,6 +14,7 @@ var _warp_idx := 0
 var _thrust := 0
 var _locked := false
 var _orbiting := false
+var _burned := false
 var _view_radius := 300000.0
 var _stars: Array = []
 var _btn_pro: Button
@@ -37,10 +38,10 @@ func _ready() -> void:
 	_btn_pro = _make_button(bar, "PROGRADE")
 	_btn_warp = _make_button(bar, "Warp x1")
 	_btn_check = _make_button(bar, "Check orbit")
-	_btn_pro.button_down.connect(func(): _thrust = 1)
-	_btn_pro.button_up.connect(func(): _thrust = 0)
-	_btn_retro.button_down.connect(func(): _thrust = -1)
-	_btn_retro.button_up.connect(func(): _thrust = 0)
+	_btn_pro.button_down.connect(begin_thrust.bind(1))
+	_btn_pro.button_up.connect(end_thrust)
+	_btn_retro.button_down.connect(begin_thrust.bind(-1))
+	_btn_retro.button_up.connect(end_thrust)
 	_btn_warp.pressed.connect(_cycle_warp)
 	_btn_check.pressed.connect(check_orbit)
 
@@ -64,6 +65,7 @@ func _on_setup() -> void:
 	_warp_idx = 0
 	_locked = false
 	_orbiting = false
+	_burned = false
 	_view_radius = LevelSim.view_radius(level)
 	_set_controls_enabled(true)
 	if _btn_warp != null:
@@ -76,6 +78,23 @@ func apply_reference() -> void:
 	_pos = end.pos
 	_vel = end.vel
 	check_orbit()
+
+
+## Start a burn: +1 prograde, -1 retrograde.
+func begin_thrust(dir: int) -> void:
+	if _locked:
+		return
+	_thrust = dir
+	_burned = false
+
+
+## Letting go of a burn button ends the burn and grades the orbit. A touch that
+## never produced any thrust is ignored.
+func end_thrust() -> void:
+	var was_burning := _thrust != 0
+	_thrust = 0
+	if was_burning and _burned and not _locked:
+		check_orbit()
 
 
 func check_orbit() -> void:
@@ -115,6 +134,8 @@ func _physics_process(delta: float) -> void:
 		return
 	# Once the objective is met the orbit keeps going, sped up, for effect.
 	var thrust := 0 if _locked else _thrust
+	if thrust != 0:
+		_burned = true
 	var factor: float = 10.0 if _locked else (1.0 if thrust != 0 else WARPS[_warp_idx])
 	_acc += delta * factor
 	var guard := 0

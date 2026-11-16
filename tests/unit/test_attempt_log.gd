@@ -177,3 +177,57 @@ func test_burn_game_keeps_coasting_after_a_passed_orbit() -> void:
 	g.reset()
 	assert_false(g.is_orbiting())
 	g.free()
+
+# ---- Burn game: releasing the button checks the orbit -----------------------
+
+func _burn_level() -> Dictionary:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	return LevelSim.with_defaults({"id": "b", "phase": "play", "control": "burn", "prompt": "p",
+		"goals": [{"type": "any"}], "burn_accel": 20.0,
+		"start": {"prograde": vc, "radial": 0.0}, "reference": {"plan": []}})
+
+func test_releasing_prograde_after_a_burn_checks_the_orbit() -> void:
+	var g := BurnGame.new()
+	g.setup(_burn_level(), "meerkat")
+	watch_signals(g)
+	g.begin_thrust(1)
+	g._physics_process(1.0)
+	assert_signal_not_emitted(g, "attempt_finished", "still burning")
+	g.end_thrust()
+	assert_signal_emitted(g, "attempt_finished")
+	var r: Dictionary = get_signal_parameters(g, "attempt_finished")[0]
+	assert_gt(r.apoapsis_alt, 20000.0, "the burn raised the apoapsis")
+	g.free()
+
+func test_releasing_retrograde_also_checks() -> void:
+	var g := BurnGame.new()
+	g.setup(_burn_level(), "meerkat")
+	watch_signals(g)
+	g.begin_thrust(-1)
+	g._physics_process(1.0)
+	g.end_thrust()
+	assert_signal_emitted(g, "attempt_finished")
+	g.free()
+
+func test_a_tap_that_never_applied_thrust_does_not_check() -> void:
+	var g := BurnGame.new()
+	g.setup(_burn_level(), "meerkat")
+	watch_signals(g)
+	g.begin_thrust(1)
+	g.end_thrust()
+	assert_signal_not_emitted(g, "attempt_finished")
+	g.free()
+
+func test_after_a_check_more_thrust_is_ignored_until_reset() -> void:
+	var g := BurnGame.new()
+	g.setup(_burn_level(), "meerkat")
+	g.begin_thrust(1)
+	g._physics_process(0.5)
+	g.end_thrust()
+	var v0: float = g._vel.length()
+	g.begin_thrust(1)
+	assert_eq(g._thrust, 0, "locked after the check")
+	g.reset()
+	g.begin_thrust(1)
+	assert_eq(g._thrust, 1, "reset re-arms the burn buttons")
+	g.free()
