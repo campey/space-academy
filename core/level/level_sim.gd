@@ -15,6 +15,9 @@ const LEVEL_DEFAULTS := {
 	"hint": "",
 	"markers": true,
 }
+const WARP_TOPS := [4.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0]
+## At top warp one lap of the orbit should take about this many real seconds.
+const TARGET_ORBIT_SECONDS := 10.0
 const BURN_DT := 0.05
 const LANDING_DT := 0.2
 const LANDING_MAX_STEPS := 20000
@@ -127,6 +130,52 @@ static func evaluate_reference(level: Dictionary) -> Dictionary:
 		var end := simulate_burn(level, ref.plan)
 		return evaluate_state(level, end.pos, end.vel)
 	return evaluate_state(level, start_pos(level), velocity_from(ref.prograde, ref.radial))
+
+
+## Orbital period in seconds of a state, or 0 if it is not a closed orbit.
+static func orbit_period(mu: float, pos: Vector2, vel: Vector2) -> float:
+	var el := OrbitMath.elements(mu, pos, vel)
+	if not el.bound:
+		return 0.0
+	return TAU * sqrt(pow(el.semi_major_axis, 3.0) / mu)
+
+
+## Period of the orbit a burn level starts on.
+static func start_period(level: Dictionary) -> float:
+	return orbit_period(level.planet.mu, start_pos(level), start_velocity(level))
+
+
+## The time-warp choices for a burn level: real time, then steps up to a top
+## warp at which a lap of the (typical) orbit takes about ten real seconds.
+## "warp_max" in the level data overrides the top.
+static func warp_steps(level: Dictionary) -> Array:
+	var top: float
+	if level.has("warp_max"):
+		top = float(level.warp_max)
+	else:
+		var t0 := start_period(level)
+		var end := simulate_burn(level, level.reference.plan)
+		var t1 := orbit_period(level.planet.mu, end.pos, end.vel)
+		var period := sqrt(t0 * t1) if t0 > 0.0 and t1 > 0.0 else maxf(maxf(t0, t1), 400.0)
+		top = _nearest_warp(period / TARGET_ORBIT_SECONDS)
+	var steps: Array = [1.0]
+	var mid := 0.0
+	for w in WARP_TOPS:
+		if w <= top / 4.0:
+			mid = w
+	if mid > 1.0:
+		steps.append(mid)
+	if top > 1.0:
+		steps.append(top)
+	return steps
+
+
+static func _nearest_warp(raw: float) -> float:
+	var best: float = WARP_TOPS[0]
+	for w in WARP_TOPS:
+		if absf(log(w / raw)) < absf(log(best / raw)):
+			best = w
+	return best
 
 
 ## Radius (metres from the planet centre) the camera should show for a level:

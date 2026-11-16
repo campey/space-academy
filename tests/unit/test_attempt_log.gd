@@ -29,14 +29,20 @@ func test_describe_landing_ahead_and_behind() -> void:
 
 func test_new_entry_is_pending_with_no_outcome() -> void:
 	var log := AttemptLog.new()
-	var e := log.add(500.0, 30.0)
+	var e := log.add("30°  500 m/s")
 	assert_false(e.resolved)
 	assert_eq(e.summary, "")
 	assert_false(e.passed)
 
+func test_entry_keeps_its_label_and_extra_data() -> void:
+	var log := AttemptLog.new()
+	var e := log.add("Prograde 2 s", PackedVector2Array(), {"dv": 40.0})
+	assert_eq(e.label, "Prograde 2 s")
+	assert_eq(e.dv, 40.0)
+
 func test_resolve_fills_in_the_latest_pending_entry() -> void:
 	var log := AttemptLog.new()
-	log.add(500.0, 30.0)
+	log.add("30°  500 m/s")
 	log.resolve_last("Fell back, peak 4 km", true)
 	assert_true(log.entries[0].resolved)
 	assert_eq(log.entries[0].summary, "Fell back, peak 4 km")
@@ -45,7 +51,7 @@ func test_resolve_fills_in_the_latest_pending_entry() -> void:
 func test_log_numbers_attempts_and_returns_newest_first() -> void:
 	var log := AttemptLog.new()
 	for i in 3:
-		log.add(500.0 + i, 30.0)
+		log.add("launch %d" % i)
 		log.resolve_last("x", false)
 	var recent := log.recent(2)
 	assert_eq(recent.size(), 2)
@@ -54,10 +60,10 @@ func test_log_numbers_attempts_and_returns_newest_first() -> void:
 
 func test_clear_empties_the_log() -> void:
 	var log := AttemptLog.new()
-	log.add(1.0, 1.0)
+	log.add("a")
 	log.clear()
 	assert_eq(log.entries.size(), 0)
-	assert_eq(log.add(1.0, 1.0).number, 1, "numbering restarts")
+	assert_eq(log.add("b").number, 1, "numbering restarts")
 
 # ---- Slingshot integration -------------------------------------------------
 
@@ -230,4 +236,65 @@ func test_after_a_check_more_thrust_is_ignored_until_reset() -> void:
 	g.reset()
 	g.begin_thrust(1)
 	assert_eq(g._thrust, 1, "reset re-arms the burn buttons")
+	g.free()
+
+
+# ---- Burn game log ----------------------------------------------------------
+
+func test_a_prograde_burn_is_logged_with_direction_and_delta_v() -> void:
+	var g := BurnGame.new()
+	g.setup(_burn_level(), "meerkat")
+	g.begin_thrust(1)
+	g._physics_process(2.0)
+	g.end_thrust()
+	assert_eq(g.history.entries.size(), 1)
+	var e: Dictionary = g.history.entries[0]
+	assert_string_contains(e.label, "Prograde")
+	assert_string_contains(e.label, "+")
+	assert_almost_eq(e.dv, 40.0, 3.0, "20 m/s^2 for about 2 s")
+	assert_true(e.resolved, "a burn is graded the moment you let go")
+	assert_ne(e.summary, "")
+	g.free()
+
+func test_a_retrograde_burn_is_logged_with_a_negative_delta_v() -> void:
+	var g := BurnGame.new()
+	g.setup(_burn_level(), "meerkat")
+	g.begin_thrust(-1)
+	g._physics_process(2.0)
+	g.end_thrust()
+	var e: Dictionary = g.history.entries[0]
+	assert_string_contains(e.label, "Retrograde")
+	assert_lt(e.dv, 0.0)
+	g.free()
+
+func test_burn_history_survives_a_retry_but_not_a_new_level() -> void:
+	var g := BurnGame.new()
+	g.setup(_burn_level(), "meerkat")
+	g.begin_thrust(1)
+	g._physics_process(1.0)
+	g.end_thrust()
+	g.reset()
+	g.begin_thrust(-1)
+	g._physics_process(1.0)
+	g.end_thrust()
+	assert_eq(g.history.entries.size(), 2)
+	g.setup(_burn_level(), "meerkat")
+	assert_eq(g.history.entries.size(), 0)
+	g.free()
+
+func test_checking_without_burning_is_logged_as_such() -> void:
+	var g := BurnGame.new()
+	g.setup(_burn_level(), "meerkat")
+	g.check_orbit()
+	assert_string_contains(g.history.entries[0].label, "No burn")
+	g.free()
+
+func test_burn_trails_show_the_orbit_each_attempt_left_you_in() -> void:
+	var g := BurnGame.new()
+	g.setup(_burn_level(), "meerkat")
+	g.begin_thrust(1)
+	g._physics_process(1.0)
+	g.end_thrust()
+	assert_eq(g.visible_trails().size(), 1)
+	assert_gt(g.history.entries[0].path.size(), 10)
 	g.free()

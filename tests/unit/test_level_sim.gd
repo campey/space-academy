@@ -97,3 +97,46 @@ func test_burn_step_matches_simulate_burn() -> void:
 		vel = s.vel
 	var ref := LevelSim.simulate_burn(l, [{"dir": "prograde", "start": 0.0, "duration": 5.0}])
 	assert_almost_eq(vel.length(), ref.vel.length(), 0.5)
+
+# ---- Time warp scaled to the orbit -----------------------------------------
+
+func _burn_level(start: Dictionary, plan: Array = [], over: Dictionary = {}) -> Dictionary:
+	var l := {"id": "w", "phase": "apply", "control": "burn", "prompt": "p",
+		"goals": [{"type": "any"}], "burn_accel": 20.0, "start": start,
+		"reference": {"plan": plan}}
+	l.merge(over, true)
+	return LevelSim.with_defaults(l)
+
+func test_orbit_period_of_a_circular_start() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var l := _burn_level({"prograde": vc, "radial": 0.0})
+	# T = 2 pi sqrt(r^3 / mu)
+	assert_almost_eq(LevelSim.start_period(l), TAU * sqrt(pow(120000.0, 3.0) / 4.0e11), 0.5)
+
+func test_top_warp_makes_a_circular_orbit_take_about_ten_seconds() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var steps := LevelSim.warp_steps(_burn_level({"prograde": vc, "radial": 0.0}))
+	assert_eq(steps[0], 1.0, "always starts at real time")
+	var top: float = steps[steps.size() - 1]
+	var seconds_per_orbit: float = TAU * sqrt(pow(120000.0, 3.0) / 4.0e11) / top
+	assert_gt(seconds_per_orbit, 6.0)
+	assert_lt(seconds_per_orbit, 16.0)
+
+func test_warp_steps_are_ascending_and_start_at_one() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var steps := LevelSim.warp_steps(_burn_level({"prograde": vc, "radial": 0.0}))
+	assert_gte(steps.size(), 2)
+	for i in range(1, steps.size()):
+		assert_gt(steps[i], steps[i - 1])
+
+func test_a_longer_orbit_gets_a_higher_top_warp() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var small := LevelSim.warp_steps(_burn_level({"prograde": vc, "radial": 0.0}))
+	var high_v := OrbitMath.circular_speed(4.0e11, 250000.0)  # a lap of about 1,240 s
+	var big := LevelSim.warp_steps(_burn_level({"prograde": high_v, "radial": 0.0, "radius": 250000.0}))
+	assert_gt(big[big.size() - 1], small[small.size() - 1])
+
+func test_a_level_can_set_its_own_top_warp() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var steps := LevelSim.warp_steps(_burn_level({"prograde": vc, "radial": 0.0}, [], {"warp_max": 20.0}))
+	assert_eq(steps[steps.size() - 1], 20.0)

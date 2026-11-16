@@ -25,6 +25,15 @@ static func speed_text(metres_per_second: float) -> String:
 	return "%s (%s)" % [kmh_text(metres_per_second), mps_text(metres_per_second)]
 
 
+## A signed change in speed, in both units: "+590 km/h (+164 m/s)".
+static func delta_v_text(metres_per_second: float) -> String:
+	var sign := "+" if metres_per_second > 0.0 else ("-" if metres_per_second < 0.0 else "")
+	var m := absf(metres_per_second)
+	if sign == "":
+		return speed_text(0.0)
+	return "%s%s (%s%s)" % [sign, kmh_text(m), sign, mps_text(m)]
+
+
 static func _grouped(n: int) -> String:
 	var digits := str(absi(n))
 	var out := ""

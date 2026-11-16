@@ -18,3 +18,8 @@ func test_speed_text_shows_both_units_for_learning() -> void:
 	assert_eq(Units.speed_text(2995.0), "10,782 km/h (2,995 m/s)")
 	assert_eq(Units.speed_text(1825.74), "6,573 km/h (1,826 m/s)")
 	assert_eq(Units.speed_text(0.0), "0 km/h (0 m/s)")
+
+func test_delta_v_text_is_signed_in_both_units() -> void:
+	assert_eq(Units.delta_v_text(164.0), "+590 km/h (+164 m/s)")
+	assert_eq(Units.delta_v_text(-40.0), "-144 km/h (-40 m/s)")
+	assert_eq(Units.delta_v_text(0.0), "0 km/h (0 m/s)")

@@ -79,3 +79,23 @@ static func apsis_markers(ci: CanvasItem, view: WorldView, level: Dictionary, po
 
 static func text(ci: CanvasItem, at: Vector2, s: String, size: int = 28, color: Color = Palette.TEXT) -> void:
 	ci.draw_string(ThemeDB.fallback_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+## The "This mission" panel: the last few attempts, newest first. An attempt in
+## flight shows only what the player did; its outcome appears when it completes.
+static func history_panel(ci: CanvasItem, log: AttemptLog, header_y: float) -> void:
+	var rows := log.recent(5)
+	if rows.is_empty():
+		return
+	var line_h := 36.0
+	var y := header_y + 40.0
+	text(ci, Vector2(24, header_y), "This mission", 24, Palette.MUTED)
+	for e in rows:
+		var dot := Palette.MUTED
+		var outcome := "In flight..."
+		if e.resolved:
+			dot = Palette.GOOD if e.passed else Palette.BAD
+			outcome = e.summary
+		ci.draw_circle(Vector2(34, y - 9), 8.0, dot)
+		text(ci, Vector2(56, y), "#%d  %s   %s" % [e.number, e.label, outcome], 26, Palette.TEXT if e.passed else Palette.MUTED)
+		y += line_h

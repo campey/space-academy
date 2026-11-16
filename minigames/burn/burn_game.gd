@@ -1,20 +1,23 @@
 class_name BurnGame
 extends MiniGame
-## Hold PROGRADE or RETROGRADE to thrust along or against your motion. Time
-## warp gets you to the apsis faster (it drops to 1x while you burn).
+## Hold PROGRADE or RETROGRADE to thrust along or against your motion; letting
+## go checks the orbit. Time warp gets you to the apsis faster (it drops to 1x
+## while you burn); its top speed is scaled so a lap takes about ten seconds.
 ## "Check orbit" grades the orbit you have right now.
-
-const WARPS := [1.0, 4.0, 10.0]
 
 var _pos := Vector2.ZERO
 var _vel := Vector2.ZERO
 var _time := 0.0
 var _acc := 0.0
 var _warp_idx := 0
+var _warps: Array = [1.0]
 var _thrust := 0
 var _locked := false
 var _orbiting := false
 var _burned := false
+var _burn_dir := 0
+var _burn_time := 0.0
+var history := AttemptLog.new()
 var _view_radius := 300000.0
 var _stars: Array = []
 var _btn_pro: Button
@@ -63,9 +66,12 @@ func _on_setup() -> void:
 	_acc = 0.0
 	_thrust = 0
 	_warp_idx = 0
+	_warps = LevelSim.warp_steps(level)
 	_locked = false
 	_orbiting = false
 	_burned = false
+	_burn_dir = 0
+	_burn_time = 0.0
 	_view_radius = LevelSim.view_radius(level)
 	_set_controls_enabled(true)
 	if _btn_warp != null:
@@ -85,6 +91,8 @@ func begin_thrust(dir: int) -> void:
 	if _locked:
 		return
 	_thrust = dir
+	_burn_dir = dir
+	_burn_time = 0.0
 	_burned = false
 
 
@@ -104,8 +112,32 @@ func check_orbit() -> void:
 	_thrust = 0
 	_set_controls_enabled(false)
 	var result := LevelSim.evaluate_state(level, _pos, _vel)
-	_orbiting = result.outcome == "orbit" and GoalEvaluator.check(level.goals, result)
+	var passed := GoalEvaluator.check(level.goals, result)
+	_log_attempt(result, passed)
+	_orbiting = result.outcome == "orbit" and passed
 	attempt_finished.emit(result)
+
+
+## A new level starts a new mission; a retry (reset) keeps the history.
+func setup(lv: Dictionary, skin_name: String) -> void:
+	history.clear()
+	super.setup(lv, skin_name)
+
+
+## Ghost orbits of finished attempts, so you can compare what each burn did.
+func visible_trails() -> Array:
+	return history.recent(5).filter(func(e): return e.resolved)
+
+
+func _log_attempt(result: Dictionary, passed: bool) -> void:
+	var label := "No burn"
+	var dv := 0.0
+	if _burn_time > 0.0:
+		dv = float(level.burn_accel) * _burn_time * (1.0 if _burn_dir > 0 else -1.0)
+		label = "%s %.1f s  %s" % ["Prograde" if _burn_dir > 0 else "Retrograde", _burn_time, Units.delta_v_text(dv)]
+	var path := OrbitMath.preview_points(level.planet.mu, level.planet.radius, _pos, _vel)
+	history.add(label, path, {"dv": dv, "burn_time": _burn_time})
+	history.resolve_last(AttemptLog.describe(result), passed)
 
 
 ## True once a passed orbit is being left to coast for effect.
@@ -125,18 +157,18 @@ func _set_controls_enabled(on: bool) -> void:
 
 
 func _cycle_warp() -> void:
-	_warp_idx = (_warp_idx + 1) % WARPS.size()
-	_btn_warp.text = "Warp x%d" % int(WARPS[_warp_idx])
+	_warp_idx = (_warp_idx + 1) % _warps.size()
+	_btn_warp.text = "Warp x%d" % int(_warps[_warp_idx])
 
 
 func _physics_process(delta: float) -> void:
 	if level.is_empty() or (_locked and not _orbiting):
 		return
-	# Once the objective is met the orbit keeps going, sped up, for effect.
+	# Once the objective is met the orbit keeps going, at top warp, for effect.
 	var thrust := 0 if _locked else _thrust
 	if thrust != 0:
 		_burned = true
-	var factor: float = 10.0 if _locked else (1.0 if thrust != 0 else WARPS[_warp_idx])
+	var factor: float = _warps.back() if _locked else (1.0 if thrust != 0 else _warps[_warp_idx])
 	_acc += delta * factor
 	var guard := 0
 	while _acc >= LevelSim.BURN_DT and guard < 400:
@@ -145,6 +177,8 @@ func _physics_process(delta: float) -> void:
 		_vel = s.vel
 		_acc -= LevelSim.BURN_DT
 		_time += LevelSim.BURN_DT
+		if thrust != 0:
+			_burn_time += LevelSim.BURN_DT
 		guard += 1
 
 
@@ -162,6 +196,8 @@ func _draw() -> void:
 	var mu: float = level.planet.mu
 	var radius: float = level.planet.radius
 	var labelled: bool = level.phase != "play"
+	for e in visible_trails():
+		SceneDraw.path(self, view, e.path, Color(Palette.GOOD if e.passed else Palette.BAD, 0.3), 2.0)
 	var pts := OrbitMath.preview_points(mu, radius, _pos, _vel)
 	if level.preview == "full":
 		SceneDraw.path(self, view, pts, Palette.PREVIEW, 2.5)
@@ -181,6 +217,7 @@ func _draw() -> void:
 	SceneDraw.text(self, Vector2(24, 44), "T+ %d s    Speed %s" % [roundi(_time), Units.speed_text(_vel.length())], 30)
 	if level.preview != "off":
 		SceneDraw.text(self, Vector2(24, 84), "Highest %s    Lowest %s" % [_alt(el.apoapsis - radius), _alt(el.periapsis - radius)], 28, Palette.MUTED)
+	SceneDraw.history_panel(self, history, 140.0)
 
 
 func _alt(metres: float) -> String:

@@ -6,18 +6,19 @@ extends RefCounted
 var entries: Array = []
 
 
-## Log a launch the moment it happens. Only the inputs are known then; the
-## outcome stays hidden until resolve_last, so the log never predicts the future.
-func add(speed: float, angle_deg: float, path: PackedVector2Array = PackedVector2Array()) -> Dictionary:
+## Log an attempt the moment it happens. `label` says what the player did
+## (its inputs); `data` carries any numbers worth keeping. The outcome stays
+## hidden until resolve_last, so the log never predicts the future.
+func add(label: String, path: PackedVector2Array = PackedVector2Array(), data: Dictionary = {}) -> Dictionary:
 	var e := {
 		"number": entries.size() + 1,
-		"speed": speed,
-		"angle_deg": angle_deg,
+		"label": label,
 		"path": path,
 		"resolved": false,
 		"summary": "",
 		"passed": false,
 	}
+	e.merge(data, true)
 	entries.append(e)
 	return e
 

@@ -59,7 +59,9 @@ func launch(vel: Vector2) -> void:
 	var pos := LevelSim.start_pos(level)
 	_flight = OrbitMath.preview_points(level.planet.mu, level.planet.radius, pos, vel)
 	_result = LevelSim.evaluate_state(level, pos, vel)
-	history.add(vel.length(), LevelSim.launch_angle_deg(vel), _flight)
+	var angle := LevelSim.launch_angle_deg(vel)
+	history.add("%d°  %s" % [roundi(angle), Units.speed_text(vel.length())], _flight,
+		{"speed": vel.length(), "angle_deg": angle})
 	_flight_t = 0.0
 	_orbiting = false
 	_state = State.FLYING
@@ -174,7 +176,7 @@ func _draw() -> void:
 		State.FLYING, State.DONE:
 			SceneDraw.path(self, view, _flight, Color(1, 1, 1, 0.45), 2.0, 1.0 if _orbiting else _flight_t)
 			Mascot.draw_at(self, view.to_screen(meerkat_position()), ms, skin)
-	_draw_history()
+	SceneDraw.history_panel(self, history, 100.0)
 
 
 ## A dashed horizon through the launch point and an arc up to the launch direction.
@@ -189,24 +191,3 @@ func _draw_angle_gauge(origin: Vector2, vel: Vector2) -> void:
 	draw_arc(origin, 90.0, minf(0.0, screen_ang), maxf(0.0, screen_ang), 24, Palette.ACCENT, 4.0, true)
 	var mid := Vector2.from_angle(screen_ang * 0.5) * 118.0
 	SceneDraw.text(self, origin + mid + Vector2(-6, 8), "%d°" % roundi(ang), 26, Palette.ACCENT)
-
-
-## The last few launches on this level, newest first, just under the live
-## angle and speed readout.
-func _draw_history() -> void:
-	var rows := history.recent(5)
-	if rows.is_empty():
-		return
-	var line_h := 36.0
-	var y := 140.0
-	SceneDraw.text(self, Vector2(24, 100), "This mission", 24, Palette.MUTED)
-	for e in rows:
-		var dot := Palette.MUTED
-		var outcome := "In flight..."
-		if e.resolved:
-			dot = Palette.GOOD if e.passed else Palette.BAD
-			outcome = e.summary
-		draw_circle(Vector2(34, y - 9), 8.0, dot)
-		var line := "#%d  %d°  %s   %s" % [e.number, roundi(e.angle_deg), Units.speed_text(e.speed), outcome]
-		SceneDraw.text(self, Vector2(56, y), line, 26, Palette.TEXT if e.passed else Palette.MUTED)
-		y += line_h
