@@ -132,12 +132,15 @@ func _draw() -> void:
 	var radius: float = level.planet.radius
 	var labelled: bool = level.phase != "play"
 	var ms := 34.0
+	# Standing on the surface, not sunk into it, while aiming.
+	var alt_px := (LevelSim.start_pos(level).length() - radius) * view.scale
+	var lift := Vector2(0.0, -maxf(0.0, ms * 0.95 - alt_px))
 	for e in history.recent(5):
 		var c := Palette.GOOD if e.passed else Palette.BAD
 		SceneDraw.path(self, view, e.path, Color(c, 0.3), 2.0)
 	match _state:
 		State.IDLE:
-			Mascot.draw_at(self, origin, ms, skin)
+			Mascot.draw_at(self, origin + lift, ms, skin)
 			SceneDraw.text(self, Vector2(24, 48), "Pull back anywhere, then let go.", 30, Palette.MUTED)
 		State.DRAGGING:
 			var vel := pull_to_velocity(_pull)
@@ -149,9 +152,9 @@ func _draw() -> void:
 					SceneDraw.apsis_markers(self, view, level, pos, vel, labelled)
 			elif level.preview == "fading":
 				SceneDraw.path(self, view, pts, Palette.PREVIEW, 3.0, 0.3, true)
-			var at := origin + _pull
-			draw_line(origin + Vector2(-26, 8), at, Palette.ACCENT, 5.0, true)
-			draw_line(origin + Vector2(26, 8), at, Palette.ACCENT, 5.0, true)
+			var at := origin + lift + _pull
+			draw_line(origin + lift + Vector2(-26, 8), at, Palette.ACCENT, 5.0, true)
+			draw_line(origin + lift + Vector2(26, 8), at, Palette.ACCENT, 5.0, true)
 			Mascot.draw_at(self, at, ms, skin)
 			_draw_angle_gauge(origin, vel)
 			SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %d m/s" % [roundi(LevelSim.launch_angle_deg(vel)), roundi(vel.length())], 32)

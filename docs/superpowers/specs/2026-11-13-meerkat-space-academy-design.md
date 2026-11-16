@@ -194,6 +194,9 @@ Android/iOS export has not been attempted.
   screenshot did, and a size assertion now guards it.
 - Float drift in the burn loop made it run one step too many (1 m/s of extra thrust).
 
+- **Lessons 1 and 2 launch from the surface** (200 m up so the first step clears the ground). The other lessons start 20 km up, because a sideways throw at orbital speed from the ground would graze the planet. The 20 km start was unexplained in the early lessons and looked like floating; players noticed. Altitude goals are measured from the surface in every lesson.
+- **Launch angle and a per-level history** (last five launches, with ghost trails) were added after play-testing the gravity lesson; passed orbits keep orbiting for effect.
+
 **Still open**
 
 - Feel and touch have only been checked with scripted input and screenshots, **never on

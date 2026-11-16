@@ -26,6 +26,7 @@
         "prograde": 800,
         "radial": 400
       },
+      "launch_radius": 100200.0,
       "markers": false
     },
     {
@@ -36,7 +37,7 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": 25.8,
+          "center_deg": 11.2,
           "half_width_deg": 6.0
         }
       ],
@@ -46,6 +47,7 @@
         "prograde": 800,
         "radial": 400
       },
+      "launch_radius": 100200.0,
       "markers": false
     },
     {
@@ -56,7 +58,7 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": 44.5,
+          "center_deg": 16.6,
           "half_width_deg": 6.0
         }
       ],
@@ -66,6 +68,7 @@
         "prograde": 1200,
         "radial": 300
       },
+      "launch_radius": 100200.0,
       "markers": false
     },
     {
@@ -76,7 +79,7 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": -25.8,
+          "center_deg": -11.2,
           "half_width_deg": 6.0
         }
       ],
@@ -86,6 +89,7 @@
         "prograde": -800,
         "radial": 400
       },
+      "launch_radius": 100200.0,
       "markers": false
     },
     {
@@ -96,7 +100,7 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": 58.5,
+          "center_deg": 31.8,
           "half_width_deg": 6.0
         }
       ],
@@ -106,6 +110,7 @@
         "prograde": 1200,
         "radial": 600
       },
+      "launch_radius": 100200.0,
       "markers": false
     }
   ]

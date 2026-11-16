@@ -24,56 +24,39 @@
       "max_speed": 2400,
       "reference": {
         "prograde": 0,
-        "radial": 800
-      }
+        "radial": 1000
+      },
+      "launch_radius": 100200.0
     },
     {
       "id": "u1l2b",
       "phase": "play",
       "control": "slingshot",
-      "prompt": "Throw it high: at least 40 km up.",
+      "prompt": "Throw it high: at least 20 km up.",
       "goals": [
         {
           "type": "apoapsis_alt_at_least",
-          "value": 40000.0
+          "value": 20000.0
         }
       ],
       "preview": "full",
       "max_speed": 2400,
       "reference": {
         "prograde": 0,
-        "radial": 1200
-      }
+        "radial": 1400
+      },
+      "launch_radius": 100200.0
     },
     {
       "id": "u1l2c",
       "phase": "apply",
       "control": "slingshot",
-      "prompt": "Peak between 60 and 100 km.",
+      "prompt": "Peak between 40 and 70 km.",
       "goals": [
         {
           "type": "apoapsis_alt_between",
-          "min": 60000.0,
-          "max": 100000.0
-        }
-      ],
-      "preview": "fading",
-      "max_speed": 2400,
-      "reference": {
-        "prograde": 0,
-        "radial": 1500
-      }
-    },
-    {
-      "id": "u1l2d",
-      "phase": "apply",
-      "control": "slingshot",
-      "prompt": "Peak between 100 and 150 km.",
-      "goals": [
-        {
-          "type": "apoapsis_alt_between",
-          "min": 100000.0,
-          "max": 150000.0
+          "min": 40000.0,
+          "max": 70000.0
         }
       ],
       "preview": "fading",
@@ -81,26 +64,48 @@
       "reference": {
         "prograde": 0,
         "radial": 1700
-      }
+      },
+      "launch_radius": 100200.0
+    },
+    {
+      "id": "u1l2d",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "Peak between 70 and 110 km.",
+      "goals": [
+        {
+          "type": "apoapsis_alt_between",
+          "min": 70000.0,
+          "max": 110000.0
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 2400,
+      "reference": {
+        "prograde": 0,
+        "radial": 1950
+      },
+      "launch_radius": 100200.0
     },
     {
       "id": "u1l2e",
       "phase": "repack",
       "control": "slingshot",
-      "prompt": "Raise your apoapsis to between 150 and 200 km.",
+      "prompt": "Raise your apoapsis to between 110 and 170 km.",
       "goals": [
         {
           "type": "apoapsis_alt_between",
-          "min": 150000.0,
-          "max": 200000.0
+          "min": 110000.0,
+          "max": 170000.0
         }
       ],
       "preview": "off",
       "max_speed": 2400,
       "reference": {
         "prograde": 0,
-        "radial": 1900
-      }
+        "radial": 2150
+      },
+      "launch_radius": 100200.0
     }
   ]
 }
