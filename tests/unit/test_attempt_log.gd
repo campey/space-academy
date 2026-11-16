@@ -1,0 +1,140 @@
+extends GutTest
+
+func _res(over: Dictionary = {}) -> Dictionary:
+	var r := {"outcome": "crashed", "apoapsis_alt": 41000.0, "periapsis_alt": -80000.0,
+		"eccentricity": 0.9, "landing_angle_deg": null, "landing_distance": null}
+	r.merge(over, true)
+	return r
+
+func test_angle_is_measured_up_from_the_forward_horizon() -> void:
+	assert_almost_eq(LevelSim.launch_angle_deg(Vector2(1000, 0)), 0.0, 0.01)
+	assert_almost_eq(LevelSim.launch_angle_deg(Vector2(0, -1000)), 90.0, 0.01)
+	assert_almost_eq(LevelSim.launch_angle_deg(Vector2(1000, -1000)), 45.0, 0.01)
+	assert_almost_eq(LevelSim.launch_angle_deg(Vector2(-1000, 0)), 180.0, 0.01)
+	assert_almost_eq(LevelSim.launch_angle_deg(Vector2(1000, 1000)), -45.0, 0.01)
+
+func test_describe_orbit() -> void:
+	var s := AttemptLog.describe(_res({"outcome": "orbit", "apoapsis_alt": 80000.0, "periapsis_alt": 20000.0}))
+	assert_eq(s, "Orbit, high 80 km, low 20 km")
+
+func test_describe_escape() -> void:
+	assert_eq(AttemptLog.describe(_res({"outcome": "escaped", "apoapsis_alt": INF})), "Escaped")
+
+func test_describe_fell_back_reports_the_peak() -> void:
+	assert_eq(AttemptLog.describe(_res()), "Fell back, peak 41 km")
+
+func test_describe_landing_ahead_and_behind() -> void:
+	assert_eq(AttemptLog.describe(_res({"landing_distance": 45000.0})), "Landed 45 km ahead")
+	assert_eq(AttemptLog.describe(_res({"landing_distance": -21000.0})), "Landed 21 km behind")
+
+func test_log_numbers_attempts_and_returns_newest_first() -> void:
+	var log := AttemptLog.new()
+	log.add(500.0, 30.0, "a", false)
+	log.add(600.0, 40.0, "b", true)
+	log.add(700.0, 50.0, "c", false)
+	assert_eq(log.entries.size(), 3)
+	var recent := log.recent(2)
+	assert_eq(recent.size(), 2)
+	assert_eq(recent[0].number, 3)
+	assert_eq(recent[1].number, 2)
+
+func test_clear_empties_the_log() -> void:
+	var log := AttemptLog.new()
+	log.add(1.0, 1.0, "a", true)
+	log.clear()
+	assert_eq(log.entries.size(), 0)
+	assert_eq(log.add(1.0, 1.0, "b", true).number, 1, "numbering restarts")
+
+# ---- Slingshot integration -------------------------------------------------
+
+func _level() -> Dictionary:
+	return LevelSim.with_defaults({"id": "x", "phase": "play", "control": "slingshot", "prompt": "p",
+		"goals": [{"type": "apoapsis_alt_at_least", "value": 40000.0}],
+		"reference": {"prograde": 0.0, "radial": 1200.0}})
+
+func test_slingshot_records_each_launch_with_angle_speed_and_result() -> void:
+	var g := SlingshotGame.new()
+	g.setup(_level(), "meerkat")
+	g.launch(Vector2(500, -300))
+	assert_eq(g.history.entries.size(), 1)
+	var e: Dictionary = g.history.entries[0]
+	assert_almost_eq(e.angle_deg, 30.96, 0.05)
+	assert_almost_eq(e.speed, 583.1, 0.2)
+	assert_false(e.passed, "too weak for a 40 km peak")
+	assert_string_contains(e.summary, "Fell back")
+	g.free()
+
+func test_history_survives_a_retry_but_not_a_new_level() -> void:
+	var g := SlingshotGame.new()
+	g.setup(_level(), "meerkat")
+	g.launch(Vector2(500, -300))
+	g.reset()
+	g.launch(Vector2(0, -1200))
+	assert_eq(g.history.entries.size(), 2, "retries keep the mission history")
+	assert_true(g.history.entries[1].passed)
+	g.setup(_level(), "meerkat")
+	assert_eq(g.history.entries.size(), 0, "a new level starts a new mission")
+	g.free()
+
+# ---- Orbits keep going once the objective is met ---------------------------
+
+func _orbit_level() -> Dictionary:
+	return LevelSim.with_defaults({"id": "o", "phase": "apply", "control": "slingshot", "prompt": "p",
+		"goals": [{"type": "outcome_is", "value": "orbit"}],
+		"reference": {"prograde": 2000.0, "radial": 0.0}})
+
+func test_a_passed_orbit_keeps_orbiting_after_the_flight_animation() -> void:
+	var g := SlingshotGame.new()
+	g.setup(_orbit_level(), "meerkat")
+	g.apply_reference()
+	g._process(10.0)  # flight animation completes
+	assert_true(g.is_orbiting(), "objective met and the path is a closed orbit")
+	var a: Vector2 = g.meerkat_position()
+	g._process(0.8)
+	var b: Vector2 = g.meerkat_position()
+	g._process(0.8)
+	var c: Vector2 = g.meerkat_position()
+	assert_gt(a.distance_to(b), 1000.0, "keeps moving")
+	assert_gt(b.distance_to(c), 1000.0, "keeps moving")
+	for i in 40:
+		g._process(0.5)
+		var r := g.meerkat_position().length()
+		assert_gt(r, 100000.0, "stays above the surface")
+		assert_lt(r, 200000.0, "stays on its orbit")
+	g.free()
+
+func test_a_crash_or_failed_orbit_does_not_keep_moving() -> void:
+	var g := SlingshotGame.new()
+	g.setup(_orbit_level(), "meerkat")
+	g.launch(Vector2(300, -100))  # falls back: goal not met
+	g._process(10.0)
+	assert_false(g.is_orbiting())
+	var a: Vector2 = g.meerkat_position()
+	g._process(1.0)
+	assert_eq(g.meerkat_position(), a)
+	g.free()
+
+func test_reset_stops_the_orbit() -> void:
+	var g := SlingshotGame.new()
+	g.setup(_orbit_level(), "meerkat")
+	g.apply_reference()
+	g._process(10.0)
+	g.reset()
+	assert_false(g.is_orbiting())
+	g.free()
+
+func test_burn_game_keeps_coasting_after_a_passed_orbit() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var level := LevelSim.with_defaults({"id": "b", "phase": "apply", "control": "burn", "prompt": "p",
+		"goals": [{"type": "outcome_is", "value": "orbit"}], "burn_accel": 20.0,
+		"start": {"prograde": vc, "radial": 0.0}, "reference": {"plan": []}})
+	var g := BurnGame.new()
+	g.setup(level, "meerkat")
+	g.check_orbit()
+	assert_true(g.is_orbiting())
+	var a: Vector2 = g.meerkat_position()
+	g._physics_process(1.0)
+	assert_gt(g.meerkat_position().distance_to(a), 1000.0, "coasts along the orbit")
+	g.reset()
+	assert_false(g.is_orbiting())
+	g.free()

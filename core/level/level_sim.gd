@@ -39,6 +39,13 @@ static func velocity_from(prograde: float, radial: float) -> Vector2:
 	return Vector2(prograde, -radial)
 
 
+## Launch angle in degrees: 0 is straight forward along the horizon, 90 is
+## straight up, 180 is straight backward, negative is into the ground. Range is (-180, 180].
+static func launch_angle_deg(vel: Vector2) -> float:
+	var a := rad_to_deg(atan2(-vel.y, vel.x))
+	return 180.0 if is_equal_approx(a, -180.0) else a
+
+
 static func start_velocity(level: Dictionary) -> Vector2:
 	var s: Dictionary = level.get("start", {})
 	return velocity_from(s.get("prograde", 0.0), s.get("radial", 0.0))
@@ -65,14 +72,18 @@ static func evaluate_state(level: Dictionary, pos: Vector2, vel: Vector2) -> Dic
 	var el := OrbitMath.elements(mu, pos, vel)
 	var outcome := OrbitMath.outcome(mu, radius, pos, vel)
 	var landing = null
+	var landing_distance = null
 	if outcome == "crashed" and needs_landing_angle(level):
 		landing = _landing_angle_deg(mu, radius, pos, vel)
+		if landing != null:
+			landing_distance = deg_to_rad(landing) * radius
 	return {
 		"outcome": outcome,
 		"apoapsis_alt": el.apoapsis - radius,
 		"periapsis_alt": el.periapsis - radius,
 		"eccentricity": el.eccentricity,
 		"landing_angle_deg": landing,
+		"landing_distance": landing_distance,
 	}
 
 

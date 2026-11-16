@@ -36,6 +36,7 @@ func test_crash_reports_landing_angle() -> void:
 	assert_eq(r.outcome, "crashed")
 	assert_not_null(r.landing_angle_deg)
 	assert_gt(r.landing_angle_deg, 0.0, "prograde throw lands ahead (clockwise on screen)")
+	assert_almost_eq(r.landing_distance, deg_to_rad(r.landing_angle_deg) * 100000.0, 1.0, "arc length along the surface")
 
 func test_stars_by_attempts() -> void:
 	var l := _level({"stars": {"three": 1, "two": 3}})

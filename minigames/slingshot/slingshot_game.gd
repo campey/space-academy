@@ -16,6 +16,8 @@ var _flight_t := 0.0
 var _result: Dictionary = {}
 var _view_radius := 300000.0
 var _stars: Array = []
+var history := AttemptLog.new()
+var _orbiting := false
 
 
 func _ready() -> void:
@@ -24,11 +26,18 @@ func _ready() -> void:
 	_stars = SceneDraw.make_stars(70, 7)
 
 
+## A new level starts a new mission; a retry (reset) keeps the history.
+func setup(lv: Dictionary, skin_name: String) -> void:
+	history.clear()
+	super.setup(lv, skin_name)
+
+
 func _on_setup() -> void:
 	_state = State.IDLE
 	_pull = Vector2.ZERO
 	_flight = PackedVector2Array()
 	_flight_t = 0.0
+	_orbiting = false
 	_view_radius = LevelSim.view_radius(level)
 	queue_redraw()
 
@@ -38,8 +47,26 @@ func launch(vel: Vector2) -> void:
 	var pos := LevelSim.start_pos(level)
 	_flight = OrbitMath.preview_points(level.planet.mu, level.planet.radius, pos, vel)
 	_result = LevelSim.evaluate_state(level, pos, vel)
+	history.add(vel.length(), LevelSim.launch_angle_deg(vel), AttemptLog.describe(_result),
+		GoalEvaluator.check(level.goals, _result), _flight)
 	_flight_t = 0.0
+	_orbiting = false
 	_state = State.FLYING
+
+
+## True once a launch that met the objective is a closed orbit: the meerkat
+## then keeps circling for effect.
+func is_orbiting() -> bool:
+	return _orbiting
+
+
+## Where the meerkat is now, in world metres (planet at the origin).
+func meerkat_position() -> Vector2:
+	if _flight.is_empty():
+		return LevelSim.start_pos(level)
+	var f := float(_flight.size() - 1) * clampf(_flight_t, 0.0, 1.0)
+	var i := mini(floori(f), _flight.size() - 2)
+	return _flight[i].lerp(_flight[i + 1], f - float(i)) if _flight.size() > 1 else _flight[0]
 
 
 func apply_reference() -> void:
@@ -78,7 +105,10 @@ func _process(delta: float) -> void:
 		if _flight_t >= 1.0:
 			_flight_t = 1.0
 			_state = State.DONE
+			_orbiting = _result.outcome == "orbit" and history.entries.back().passed
 			attempt_finished.emit(_result)
+	elif _state == State.DONE and _orbiting:
+		_flight_t = fposmod(_flight_t + delta / FLIGHT_SECONDS, 1.0)
 	queue_redraw()
 
 
@@ -102,6 +132,9 @@ func _draw() -> void:
 	var radius: float = level.planet.radius
 	var labelled: bool = level.phase != "play"
 	var ms := 34.0
+	for e in history.recent(5):
+		var c := Palette.GOOD if e.passed else Palette.BAD
+		SceneDraw.path(self, view, e.path, Color(c, 0.3), 2.0)
 	match _state:
 		State.IDLE:
 			Mascot.draw_at(self, origin, ms, skin)
@@ -120,8 +153,39 @@ func _draw() -> void:
 			draw_line(origin + Vector2(-26, 8), at, Palette.ACCENT, 5.0, true)
 			draw_line(origin + Vector2(26, 8), at, Palette.ACCENT, 5.0, true)
 			Mascot.draw_at(self, at, ms, skin)
-			SceneDraw.text(self, Vector2(24, 48), "Speed %d m/s" % roundi(vel.length()), 32)
+			_draw_angle_gauge(origin, vel)
+			SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %d m/s" % [roundi(LevelSim.launch_angle_deg(vel)), roundi(vel.length())], 32)
 		State.FLYING, State.DONE:
-			SceneDraw.path(self, view, _flight, Color(1, 1, 1, 0.45), 2.0, _flight_t)
-			var idx := int(float(_flight.size() - 1) * _flight_t)
-			Mascot.draw_at(self, view.to_screen(_flight[idx]), ms, skin)
+			SceneDraw.path(self, view, _flight, Color(1, 1, 1, 0.45), 2.0, 1.0 if _orbiting else _flight_t)
+			Mascot.draw_at(self, view.to_screen(meerkat_position()), ms, skin)
+	_draw_history()
+
+
+## A dashed horizon through the launch point and an arc up to the launch direction.
+func _draw_angle_gauge(origin: Vector2, vel: Vector2) -> void:
+	var reach := 150.0
+	for i in 8:
+		var x0 := -reach + i * (2.0 * reach / 8.0)
+		if i % 2 == 0:
+			draw_line(origin + Vector2(x0, 0), origin + Vector2(x0 + reach / 4.0, 0), Color(1, 1, 1, 0.5), 2.0)
+	var ang := LevelSim.launch_angle_deg(vel)
+	var screen_ang := -deg_to_rad(ang)
+	draw_arc(origin, 90.0, minf(0.0, screen_ang), maxf(0.0, screen_ang), 24, Palette.ACCENT, 4.0, true)
+	var mid := Vector2.from_angle(screen_ang * 0.5) * 118.0
+	SceneDraw.text(self, origin + mid + Vector2(-6, 8), "%d°" % roundi(ang), 26, Palette.ACCENT)
+
+
+## The last few launches on this level, newest first.
+func _draw_history() -> void:
+	var rows := history.recent(5)
+	if rows.is_empty():
+		return
+	var line_h := 36.0
+	var y := size.y - 24.0 - line_h * (rows.size() - 1)
+	SceneDraw.text(self, Vector2(24, y - line_h), "This mission", 24, Palette.MUTED)
+	for e in rows:
+		var dot := Palette.GOOD if e.passed else Palette.BAD
+		draw_circle(Vector2(34, y - 9), 8.0, dot)
+		var line := "#%d  %d°  %d m/s   %s" % [e.number, roundi(e.angle_deg), roundi(e.speed), e.summary]
+		SceneDraw.text(self, Vector2(56, y), line, 26, Palette.TEXT if e.passed else Palette.MUTED)
+		y += line_h

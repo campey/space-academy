@@ -13,6 +13,7 @@ var _acc := 0.0
 var _warp_idx := 0
 var _thrust := 0
 var _locked := false
+var _orbiting := false
 var _view_radius := 300000.0
 var _stars: Array = []
 var _btn_pro: Button
@@ -62,6 +63,7 @@ func _on_setup() -> void:
 	_thrust = 0
 	_warp_idx = 0
 	_locked = false
+	_orbiting = false
 	_view_radius = LevelSim.view_radius(level)
 	_set_controls_enabled(true)
 	if _btn_warp != null:
@@ -82,7 +84,18 @@ func check_orbit() -> void:
 	_locked = true
 	_thrust = 0
 	_set_controls_enabled(false)
-	attempt_finished.emit(LevelSim.evaluate_state(level, _pos, _vel))
+	var result := LevelSim.evaluate_state(level, _pos, _vel)
+	_orbiting = result.outcome == "orbit" and GoalEvaluator.check(level.goals, result)
+	attempt_finished.emit(result)
+
+
+## True once a passed orbit is being left to coast for effect.
+func is_orbiting() -> bool:
+	return _orbiting
+
+
+func meerkat_position() -> Vector2:
+	return _pos
 
 
 func _set_controls_enabled(on: bool) -> void:
@@ -98,13 +111,15 @@ func _cycle_warp() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _locked or level.is_empty():
+	if level.is_empty() or (_locked and not _orbiting):
 		return
-	var factor: float = 1.0 if _thrust != 0 else WARPS[_warp_idx]
+	# Once the objective is met the orbit keeps going, sped up, for effect.
+	var thrust := 0 if _locked else _thrust
+	var factor: float = 10.0 if _locked else (1.0 if thrust != 0 else WARPS[_warp_idx])
 	_acc += delta * factor
 	var guard := 0
 	while _acc >= LevelSim.BURN_DT and guard < 400:
-		var s := LevelSim.burn_step(level.planet.mu, level.burn_accel, _pos, _vel, _thrust, LevelSim.BURN_DT)
+		var s := LevelSim.burn_step(level.planet.mu, level.burn_accel, _pos, _vel, thrust, LevelSim.BURN_DT)
 		_pos = s.pos
 		_vel = s.vel
 		_acc -= LevelSim.BURN_DT

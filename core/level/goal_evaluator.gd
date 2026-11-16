@@ -58,13 +58,13 @@ static func describe_failure(goals: Array, r: Dictionary) -> String:
 			continue
 		match goal.type:
 			"apoapsis_alt_at_least":
-				return "Your highest point was %s. Aim for at least %s." % [_km(r.apoapsis_alt), _km(goal.value)]
+				return "Your highest point was %s. Aim for at least %s." % [km(r.apoapsis_alt), km(goal.value)]
 			"apoapsis_alt_between":
-				return "Your highest point was %s. Aim for %s to %s." % [_km(r.apoapsis_alt), _km(goal.min), _km(goal.max)]
+				return "Your highest point was %s. Aim for %s to %s." % [km(r.apoapsis_alt), km(goal.min), km(goal.max)]
 			"periapsis_alt_at_least":
-				return "Your lowest point was %s. Keep it above %s." % [_km(r.periapsis_alt), _km(goal.value)]
+				return "Your lowest point was %s. Keep it above %s." % [km(r.periapsis_alt), km(goal.value)]
 			"periapsis_alt_between":
-				return "Your lowest point was %s. Aim for %s to %s." % [_km(r.periapsis_alt), _km(goal.min), _km(goal.max)]
+				return "Your lowest point was %s. Aim for %s to %s." % [km(r.periapsis_alt), km(goal.min), km(goal.max)]
 			"outcome_is":
 				return _outcome_hint(goal.value, r.outcome)
 			"eccentricity_below":
@@ -79,7 +79,8 @@ static func describe_failure(goals: Array, r: Dictionary) -> String:
 	return ""
 
 
-static func _km(metres: float) -> String:
+## Metres as a short kilometre string, e.g. "41 km".
+static func km(metres: float) -> String:
 	if is_inf(metres):
 		return "unbounded"
 	return "%d km" % roundi(metres / 1000.0)
