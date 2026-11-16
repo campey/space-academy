@@ -73,3 +73,26 @@ func test_defaults_for_optional_level_fields() -> void:
 func test_start_radius_overrides_launch_radius() -> void:
 	var l := _level({"control": "burn", "start": {"prograde": 1800.0, "radial": 10.0, "radius": 119000.0}})
 	assert_eq(LevelSim.start_pos(l), Vector2(0, -119000.0))
+
+func test_view_radius_fits_the_planet_and_a_bound_reference_orbit() -> void:
+	var l := _level({"reference": {"prograde": 2100.0, "radial": 0.0}})
+	var vr := LevelSim.view_radius(l)
+	assert_gte(vr, 250000.0, "at least 2.5 planet radii")
+	var el := OrbitMath.elements(4.0e11, LevelSim.start_pos(l), LevelSim.velocity_from(2100.0, 0.0))
+	assert_gte(vr, el.apoapsis, "reference apoapsis is on screen")
+
+func test_view_radius_for_escape_reference_is_finite() -> void:
+	var l := _level({"reference": {"prograde": 2800.0, "radial": 0.0}})
+	assert_lt(LevelSim.view_radius(l), 1.0e7)
+
+func test_burn_step_matches_simulate_burn() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var l := _level({"control": "burn", "burn_accel": 20.0, "start": {"prograde": vc, "radial": 0.0}})
+	var pos := LevelSim.start_pos(l)
+	var vel := LevelSim.start_velocity(l)
+	for i in 100:
+		var s := LevelSim.burn_step(4.0e11, 20.0, pos, vel, 1, LevelSim.BURN_DT)
+		pos = s.pos
+		vel = s.vel
+	var ref := LevelSim.simulate_burn(l, [{"dir": "prograde", "start": 0.0, "duration": 5.0}])
+	assert_almost_eq(vel.length(), ref.vel.length(), 0.5)

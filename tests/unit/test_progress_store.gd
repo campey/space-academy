@@ -55,3 +55,23 @@ func test_wrong_shape_json_is_treated_as_corrupt() -> void:
 	s.load_from_disk()
 	assert_eq(s.stars("a"), 0)
 	assert_true(FileAccess.file_exists(PATH + ".bak"))
+
+func test_skin_defaults_to_meerkat_and_round_trips() -> void:
+	var s := ProgressStore.new(PATH)
+	s.load_from_disk()
+	assert_eq(s.skin, "meerkat")
+	s.skin = "kitten"
+	s.save()
+	var s2 := ProgressStore.new(PATH)
+	s2.load_from_disk()
+	assert_eq(s2.skin, "kitten")
+
+func test_kitten_skin_unlocks_when_every_lesson_has_a_star() -> void:
+	var s := ProgressStore.new(PATH)
+	s.load_from_disk()
+	var ids := ["a", "b"]
+	assert_false(s.all_complete(ids))
+	s.record("a", 1)
+	assert_false(s.all_complete(ids))
+	s.record("b", 3)
+	assert_true(s.all_complete(ids))

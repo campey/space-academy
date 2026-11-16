@@ -61,3 +61,22 @@ func test_all_goals_must_pass() -> void:
 func test_unknown_goal_type_fails_loudly() -> void:
 	assert_false(GoalEvaluator.is_known_type("nonsense"))
 	assert_true(GoalEvaluator.is_known_type("land_in_zone"))
+
+func test_describe_failure_for_low_apoapsis() -> void:
+	var g := [{"type": "apoapsis_alt_at_least", "value": 40000.0}]
+	var msg := GoalEvaluator.describe_failure(g, _result({"apoapsis_alt": 25000.0}))
+	assert_string_contains(msg, "25")
+	assert_string_contains(msg, "40")
+
+func test_describe_failure_for_crash_when_orbit_needed() -> void:
+	var g := [{"type": "outcome_is", "value": "orbit"}]
+	var msg := GoalEvaluator.describe_failure(g, _result({"outcome": "crashed"}))
+	assert_string_contains(msg.to_lower(), "ground")
+
+func test_describe_failure_names_the_landing_miss() -> void:
+	var g := [{"type": "land_in_zone", "center_deg": 20.0, "half_width_deg": 4.0}]
+	var msg := GoalEvaluator.describe_failure(g, _result({"outcome": "crashed", "landing_angle_deg": 35.0}))
+	assert_string_contains(msg.to_lower(), "far")
+
+func test_describe_failure_is_empty_when_goals_pass() -> void:
+	assert_eq(GoalEvaluator.describe_failure([{"type": "any"}], _result()), "")

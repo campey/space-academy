@@ -92,3 +92,35 @@ func test_trajectory_points_stop_at_ground() -> void:
 	assert_gt(pts.size(), 2)
 	assert_lt(pts.size(), 5000, "should stop when it hits the planet")
 	assert_lte(pts[pts.size() - 1].length(), R_PLANET + 1.0)
+
+func test_preview_points_close_a_bound_orbit() -> void:
+	var pos := Vector2(R_LAUNCH, 0)
+	var vel := Vector2(0, OrbitMath.circular_speed(MU, R_LAUNCH) * 1.1)
+	var pts := OrbitMath.preview_points(MU, R_PLANET, pos, vel)
+	assert_gt(pts.size(), 100)
+	assert_lt(pts[0].distance_to(pts[pts.size() - 1]), R_LAUNCH * 0.05, "path returns near its start")
+
+func test_preview_points_end_on_surface_for_crash() -> void:
+	var pos := Vector2(R_LAUNCH, 0)
+	var vel := Vector2(0, OrbitMath.circular_speed(MU, R_LAUNCH) * 0.5)
+	var pts := OrbitMath.preview_points(MU, R_PLANET, pos, vel)
+	assert_almost_eq(pts[pts.size() - 1].length(), R_PLANET, 1.0)
+
+func test_preview_points_for_escape_keep_moving_outward() -> void:
+	var pos := Vector2(R_LAUNCH, 0)
+	var vel := Vector2(0, OrbitMath.escape_speed(MU, R_LAUNCH) * 1.1)
+	var pts := OrbitMath.preview_points(MU, R_PLANET, pos, vel)
+	assert_gt(pts[pts.size() - 1].length(), R_LAUNCH * 3.0)
+
+func test_elements_report_periapsis_direction() -> void:
+	# Launched tangentially faster than circular: launch point is periapsis.
+	var pos := Vector2(R_LAUNCH, 0)
+	var vel := Vector2(0, OrbitMath.circular_speed(MU, R_LAUNCH) * 1.2)
+	var el := OrbitMath.elements(MU, pos, vel)
+	assert_almost_eq(el.periapsis_dir.x, 1.0, 1e-4)
+	assert_almost_eq(el.periapsis_dir.y, 0.0, 1e-4)
+
+func test_circular_orbit_has_no_defined_periapsis_direction() -> void:
+	var pos := Vector2(R_LAUNCH, 0)
+	var vel := Vector2(0, OrbitMath.circular_speed(MU, R_LAUNCH))
+	assert_eq(OrbitMath.elements(MU, pos, vel).periapsis_dir, Vector2.ZERO)

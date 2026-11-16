@@ -7,6 +7,7 @@ const VERSION := 1
 
 var _path: String
 var _lessons: Dictionary = {}
+var skin: String = "meerkat"
 
 
 func _init(path: String = "user://progress.json") -> void:
@@ -15,6 +16,7 @@ func _init(path: String = "user://progress.json") -> void:
 
 func load_from_disk() -> void:
 	_lessons = {}
+	skin = "meerkat"
 	if not FileAccess.file_exists(_path):
 		return
 	var text := FileAccess.get_file_as_string(_path)
@@ -23,6 +25,7 @@ func load_from_disk() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY or typeof(parsed.get("lessons")) != TYPE_DICTIONARY:
 		_back_up_corrupt()
 		return
+	skin = str(parsed.get("skin", "meerkat"))
 	for id in parsed.lessons:
 		_lessons[str(id)] = clampi(int(parsed.lessons[id]), 0, 3)
 
@@ -32,7 +35,7 @@ func save() -> bool:
 	if f == null:
 		push_warning("ProgressStore: cannot write %s" % _path)
 		return false
-	f.store_string(JSON.stringify({"version": VERSION, "lessons": _lessons}))
+	f.store_string(JSON.stringify({"version": VERSION, "lessons": _lessons, "skin": skin}))
 	f.close()
 	return true
 
@@ -48,6 +51,14 @@ func record(lesson_id: String, stars_earned: int) -> void:
 ## The first lesson is always open; later ones need a star on the one before.
 func is_unlocked(ordered_ids: Array, index: int) -> bool:
 	return index == 0 or stars(ordered_ids[index - 1]) >= 1
+
+
+## True once every lesson has at least one star (unlocks the kitten skin).
+func all_complete(ordered_ids: Array) -> bool:
+	for id in ordered_ids:
+		if stars(id) < 1:
+			return false
+	return true
 
 
 func _back_up_corrupt() -> void:

@@ -41,3 +41,47 @@ static func _check_one(goal: Dictionary, r: Dictionary) -> bool:
 				return false
 			return absf(r.landing_angle_deg - goal.center_deg) <= goal.half_width_deg
 	return false
+
+
+## A short, plain-language reason for the first goal that failed, or "" if all pass.
+static func describe_failure(goals: Array, r: Dictionary) -> String:
+	for goal in goals:
+		if _check_one(goal, r):
+			continue
+		match goal.type:
+			"apoapsis_alt_at_least":
+				return "Your highest point was %s. Aim for at least %s." % [_km(r.apoapsis_alt), _km(goal.value)]
+			"apoapsis_alt_between":
+				return "Your highest point was %s. Aim for %s to %s." % [_km(r.apoapsis_alt), _km(goal.min), _km(goal.max)]
+			"periapsis_alt_at_least":
+				return "Your lowest point was %s. Keep it above %s." % [_km(r.periapsis_alt), _km(goal.value)]
+			"periapsis_alt_between":
+				return "Your lowest point was %s. Aim for %s to %s." % [_km(r.periapsis_alt), _km(goal.min), _km(goal.max)]
+			"outcome_is":
+				return _outcome_hint(goal.value, r.outcome)
+			"eccentricity_below":
+				if r.outcome != "orbit":
+					return _outcome_hint("orbit", r.outcome)
+				return "The orbit is still stretched (eccentricity %.3f). Get it under %.2f." % [r.eccentricity, goal.value]
+			"land_in_zone":
+				if r.landing_angle_deg == null:
+					return "Land on the planet, inside the glowing zone."
+				var off: float = r.landing_angle_deg - goal.center_deg
+				return "You landed too far %s of the zone." % ("ahead" if off > 0.0 else "behind")
+	return ""
+
+
+static func _km(metres: float) -> String:
+	if is_inf(metres):
+		return "unbounded"
+	return "%d km" % roundi(metres / 1000.0)
+
+
+static func _outcome_hint(wanted: String, got: String) -> String:
+	if got == "crashed":
+		return "The meerkat hit the ground. Add more sideways speed so it keeps missing the planet."
+	if got == "escaped" and wanted != "escaped":
+		return "Too fast: the meerkat left the planet for good. Ease off."
+	if got == "orbit" and wanted == "escaped":
+		return "Still in orbit. You need more speed to escape."
+	return "That is not the %s we are after. Try again." % wanted

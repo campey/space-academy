@@ -85,17 +85,27 @@ static func simulate_burn(level: Dictionary, plan: Array) -> Dictionary:
 	var end_t := 0.0
 	for b in plan:
 		end_t = maxf(end_t, b.start + b.duration)
-	var t := 0.0
-	while t < end_t:
-		var s := OrbitMath.step(mu, pos, vel, BURN_DT)
-		pos = s.pos
-		vel = s.vel
+	var steps := int(ceil(end_t / BURN_DT - 1e-6))
+	for i in steps:
+		var t := i * BURN_DT
+		var thrust := 0
 		for b in plan:
 			if t >= b.start and t < b.start + b.duration:
-				var sign := 1.0 if b.dir == "prograde" else -1.0
-				vel += vel.normalized() * accel * sign * BURN_DT
-		t += BURN_DT
+				thrust = 1 if b.dir == "prograde" else -1
+		var s := burn_step(mu, accel, pos, vel, thrust, BURN_DT)
+		pos = s.pos
+		vel = s.vel
 	return {"pos": pos, "vel": vel}
+
+
+## One burn-game step: gravity, then thrust along (+1) or against (-1) the
+## velocity, or none (0). Returns { pos, vel }.
+static func burn_step(mu: float, accel: float, pos: Vector2, vel: Vector2, thrust: int, dt: float) -> Dictionary:
+	var s := OrbitMath.step(mu, pos, vel, dt)
+	var v: Vector2 = s.vel
+	if thrust != 0:
+		v += v.normalized() * accel * float(thrust) * dt
+	return {"pos": s.pos, "vel": v}
 
 
 ## Result of the level's stored reference solution (used by tests).
@@ -105,6 +115,25 @@ static func evaluate_reference(level: Dictionary) -> Dictionary:
 		var end := simulate_burn(level, ref.plan)
 		return evaluate_state(level, end.pos, end.vel)
 	return evaluate_state(level, start_pos(level), velocity_from(ref.prograde, ref.radial))
+
+
+## Radius (metres from the planet centre) the camera should show for a level:
+## the planet, the start, and the reference orbit's far point.
+static func view_radius(level: Dictionary) -> float:
+	var mu: float = level.planet.mu
+	var radius: float = level.planet.radius
+	var ext := maxf(radius * 2.5, start_pos(level).length() * 1.3)
+	var states: Array = []
+	if level.control == "burn":
+		states.append([start_pos(level), start_velocity(level)])
+		var end := simulate_burn(level, level.reference.plan)
+		states.append([end.pos, end.vel])
+	else:
+		states.append([start_pos(level), velocity_from(level.reference.prograde, level.reference.radial)])
+	for st in states:
+		var el := OrbitMath.elements(mu, st[0], st[1])
+		ext = maxf(ext, el.apoapsis * 1.15 if el.bound else radius * 3.5)
+	return ext
 
 
 static func _landing_angle_deg(mu: float, radius: float, pos: Vector2, vel: Vector2):
