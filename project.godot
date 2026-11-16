@@ -3,7 +3,8 @@ config_version=5
 
 [application]
 
-config/name="Meerkat Space Academy"
+config/name="Meerkit Space Academy"
+run/main_scene="res://app/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 
 [display]

@@ -1,0 +1,236 @@
+class_name LessonPlayer
+extends Control
+## Runs one lesson: play levels, the naming card, apply levels, the repack level.
+
+signal closed
+signal lesson_completed(lesson_id: String, stars: int)
+
+var _lesson: Dictionary = {}
+var _skin := "meerkat"
+var _session: LessonSession
+var _attempts := 0
+var _game: MiniGame
+var _step_count := 0
+var _step_index := 0
+var _summary_shown := false
+
+var _title: Label
+var _progress: Label
+var _prompt: Label
+var _hint: Label
+var _stage: Control
+var _status: Label
+var _primary: Button
+var _stars_row: StarRow
+
+
+func _ready() -> void:
+	_build_ui()
+
+
+func start(lesson: Dictionary, skin_name: String) -> void:
+	_lesson = lesson
+	_skin = skin_name
+	_session = LessonSession.new(lesson)
+	_step_count = lesson.levels.size() + 1
+	_step_index = 0
+	_summary_shown = false
+	_title.text = "%d. %s" % [int(lesson.order), lesson.title]
+	_show_step()
+
+
+func current_game() -> MiniGame:
+	return _game
+
+
+func primary_button() -> Button:
+	return _primary
+
+
+func is_finished() -> bool:
+	return _session != null and _session.finished
+
+
+func current_kind() -> String:
+	return _session.current().kind
+
+
+func status_text() -> String:
+	return _status.text
+
+
+func _build_ui() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Palette.SPACE
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 20)
+	add_child(margin)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	margin.add_child(col)
+
+	var top := HBoxContainer.new()
+	col.add_child(top)
+	var back := Button.new()
+	back.text = "Back"
+	back.pressed.connect(func(): closed.emit())
+	top.add_child(back)
+	_title = Label.new()
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_child(_title)
+	_progress = Label.new()
+	_progress.add_theme_color_override("font_color", Palette.MUTED)
+	top.add_child(_progress)
+
+	_prompt = Label.new()
+	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_prompt.add_theme_font_size_override("font_size", 42)
+	col.add_child(_prompt)
+	_hint = Label.new()
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.add_theme_color_override("font_color", Palette.MUTED)
+	col.add_child(_hint)
+
+	_stage = Control.new()
+	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_stage.clip_contents = true
+	col.add_child(_stage)
+
+	_status = Label.new()
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size = Vector2(0, 90)
+	col.add_child(_status)
+	_stars_row = StarRow.new()
+	_stars_row.visible = false
+	col.add_child(_stars_row)
+	_primary = Button.new()
+	_primary.custom_minimum_size = Vector2(0, 110)
+	_primary.visible = false
+	_primary.add_theme_font_size_override("font_size", 40)
+	_primary.pressed.connect(_on_primary)
+	col.add_child(_primary)
+
+
+func _clear_stage() -> void:
+	for c in _stage.get_children():
+		c.queue_free()
+		_stage.remove_child(c)
+	_game = null
+
+
+func _show_step() -> void:
+	_clear_stage()
+	_status.text = ""
+	_stars_row.visible = false
+	_primary.visible = false
+	if _summary_shown:
+		_show_summary()
+		return
+	_progress.text = "%d / %d" % [_step_index + 1, _step_count]
+	var cur := _session.current()
+	if cur.kind == "card":
+		_show_card(cur.card)
+	else:
+		_show_level(cur)
+
+
+func _show_level(level: Dictionary) -> void:
+	_attempts = 0
+	_prompt.text = level.prompt
+	_hint.text = level.hint
+	_game = SlingshotGame.new() if level.control == "slingshot" else BurnGame.new()
+	_game.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_stage.add_child(_game)
+	_game.setup(level, _skin)
+	_game.attempt_finished.connect(_on_attempt.bind(level))
+
+
+func _show_card(card: Dictionary) -> void:
+	_prompt.text = "New word"
+	_hint.text = ""
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 24)
+	var art := CardArt.new()
+	art.skin = _skin
+	art.custom_minimum_size = Vector2(0, 260)
+	box.add_child(art)
+	var term := Label.new()
+	term.text = card.term
+	term.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	term.add_theme_font_size_override("font_size", 76)
+	term.add_theme_color_override("font_color", Palette.ACCENT)
+	box.add_child(term)
+	var body := Label.new()
+	body.text = card.body
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_theme_font_size_override("font_size", 36)
+	box.add_child(body)
+	_stage.add_child(box)
+	_primary.text = "Got it"
+	_primary.visible = true
+
+
+func _show_summary() -> void:
+	var stars := _session.lesson_stars()
+	_progress.text = "Done"
+	_prompt.text = "Lesson complete!"
+	_hint.text = _lesson.concept
+	_status.text = "%d of 3 stars" % stars
+	_status.add_theme_color_override("font_color", Palette.GOOD)
+	_stars_row.value = stars
+	_stars_row.visible = true
+	var art := CardArt.new()
+	art.skin = _skin
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_stage.add_child(art)
+	_primary.text = "Back to the map"
+	_primary.visible = true
+
+
+func _on_attempt(result: Dictionary, level: Dictionary) -> void:
+	_attempts += 1
+	if GoalEvaluator.check(level.goals, result):
+		var stars := LevelSim.stars_for(level, _attempts)
+		_session.submit_level(true, stars)
+		_status.text = "Nice! %d star%s" % [stars, "" if stars == 1 else "s"]
+		_status.add_theme_color_override("font_color", Palette.GOOD)
+		_stars_row.value = stars
+		_stars_row.visible = true
+		_primary.text = "Continue"
+	else:
+		_status.text = GoalEvaluator.describe_failure(level.goals, result)
+		_status.add_theme_color_override("font_color", Palette.BAD)
+		_primary.text = "Try again"
+	_primary.visible = true
+
+
+func _on_primary() -> void:
+	if _summary_shown:
+		lesson_completed.emit(_lesson.id, _session.lesson_stars())
+		return
+	if _session.finished:
+		# The last level was just passed: show the summary before leaving.
+		_summary_shown = true
+		_show_step()
+		return
+	var cur := _session.current()
+	if cur.kind == "card":
+		_session.acknowledge_card()
+		_step_index += 1
+		_show_step()
+	elif _game != null and _primary.text == "Try again":
+		_status.text = ""
+		_primary.visible = false
+		_game.reset()
+	else:
+		_step_index += 1
+		_show_step()

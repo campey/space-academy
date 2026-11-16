@@ -1,0 +1,151 @@
+class_name BurnGame
+extends MiniGame
+## Hold PROGRADE or RETROGRADE to thrust along or against your motion. Time
+## warp gets you to the apsis faster (it drops to 1x while you burn).
+## "Check orbit" grades the orbit you have right now.
+
+const WARPS := [1.0, 4.0, 10.0]
+
+var _pos := Vector2.ZERO
+var _vel := Vector2.ZERO
+var _time := 0.0
+var _acc := 0.0
+var _warp_idx := 0
+var _thrust := 0
+var _locked := false
+var _view_radius := 300000.0
+var _stars: Array = []
+var _btn_pro: Button
+var _btn_retro: Button
+var _btn_warp: Button
+var _btn_check: Button
+
+
+func _ready() -> void:
+	clip_contents = true
+	_stars = SceneDraw.make_stars(70, 11)
+	var bar := HBoxContainer.new()
+	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_left = 16.0
+	bar.offset_right = -16.0
+	bar.offset_top = -190.0
+	bar.offset_bottom = -16.0
+	bar.add_theme_constant_override("separation", 12)
+	add_child(bar)
+	_btn_retro = _make_button(bar, "RETROGRADE")
+	_btn_pro = _make_button(bar, "PROGRADE")
+	_btn_warp = _make_button(bar, "Warp x1")
+	_btn_check = _make_button(bar, "Check orbit")
+	_btn_pro.button_down.connect(func(): _thrust = 1)
+	_btn_pro.button_up.connect(func(): _thrust = 0)
+	_btn_retro.button_down.connect(func(): _thrust = -1)
+	_btn_retro.button_up.connect(func(): _thrust = 0)
+	_btn_warp.pressed.connect(_cycle_warp)
+	_btn_check.pressed.connect(check_orbit)
+
+
+func _make_button(parent: Control, label: String) -> Button:
+	var b := Button.new()
+	b.text = label
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size", 28)
+	parent.add_child(b)
+	return b
+
+
+func _on_setup() -> void:
+	_pos = LevelSim.start_pos(level)
+	_vel = LevelSim.start_velocity(level)
+	_time = 0.0
+	_acc = 0.0
+	_thrust = 0
+	_warp_idx = 0
+	_locked = false
+	_view_radius = LevelSim.view_radius(level)
+	_set_controls_enabled(true)
+	if _btn_warp != null:
+		_btn_warp.text = "Warp x1"
+	queue_redraw()
+
+
+func apply_reference() -> void:
+	var end := LevelSim.simulate_burn(level, level.reference.plan)
+	_pos = end.pos
+	_vel = end.vel
+	check_orbit()
+
+
+func check_orbit() -> void:
+	if _locked:
+		return
+	_locked = true
+	_thrust = 0
+	_set_controls_enabled(false)
+	attempt_finished.emit(LevelSim.evaluate_state(level, _pos, _vel))
+
+
+func _set_controls_enabled(on: bool) -> void:
+	if _btn_pro == null:
+		return
+	for b in [_btn_pro, _btn_retro, _btn_warp, _btn_check]:
+		b.disabled = not on
+
+
+func _cycle_warp() -> void:
+	_warp_idx = (_warp_idx + 1) % WARPS.size()
+	_btn_warp.text = "Warp x%d" % int(WARPS[_warp_idx])
+
+
+func _physics_process(delta: float) -> void:
+	if _locked or level.is_empty():
+		return
+	var factor: float = 1.0 if _thrust != 0 else WARPS[_warp_idx]
+	_acc += delta * factor
+	var guard := 0
+	while _acc >= LevelSim.BURN_DT and guard < 400:
+		var s := LevelSim.burn_step(level.planet.mu, level.burn_accel, _pos, _vel, _thrust, LevelSim.BURN_DT)
+		_pos = s.pos
+		_vel = s.vel
+		_acc -= LevelSim.BURN_DT
+		_time += LevelSim.BURN_DT
+		guard += 1
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
+func _draw() -> void:
+	if level.is_empty():
+		return
+	var view := WorldView.fit(size - Vector2(0, 200), _view_radius)
+	SceneDraw.background(self, size, _stars)
+	SceneDraw.planet(self, view, level)
+	SceneDraw.goal_markers(self, view, level)
+	var mu: float = level.planet.mu
+	var radius: float = level.planet.radius
+	var labelled: bool = level.phase != "play"
+	var pts := OrbitMath.preview_points(mu, radius, _pos, _vel)
+	if level.preview == "full":
+		SceneDraw.path(self, view, pts, Palette.PREVIEW, 2.5)
+		if level.markers:
+			SceneDraw.apsis_markers(self, view, level, _pos, _vel, labelled)
+	elif level.preview == "fading" and _thrust != 0:
+		SceneDraw.path(self, view, pts, Color(1, 1, 1, 0.5), 2.5)
+	var at := view.to_screen(_pos)
+	var dir := _vel.normalized()
+	if _thrust != 0:
+		var back := -dir * float(_thrust)
+		draw_colored_polygon(PackedVector2Array([at + back * 26.0 + back.orthogonal() * 12.0, at + back * 26.0 - back.orthogonal() * 12.0, at + back * 74.0]), Palette.ACCENT)
+	Mascot.draw_at(self, at, 30.0, skin)
+	draw_line(at + dir * 54.0, at + dir * 92.0, Palette.GOOD, 4.0, true)
+	SceneDraw.text(self, at + dir * 98.0, "PRO", 22, Palette.GOOD)
+	var el := OrbitMath.elements(mu, _pos, _vel)
+	SceneDraw.text(self, Vector2(24, 44), "T+ %d s    Speed %d m/s" % [roundi(_time), roundi(_vel.length())], 30)
+	if level.preview != "off":
+		SceneDraw.text(self, Vector2(24, 84), "Highest %s    Lowest %s" % [_alt(el.apoapsis - radius), _alt(el.periapsis - radius)], 28, Palette.MUTED)
+
+
+func _alt(metres: float) -> String:
+	return "unbounded" if is_inf(metres) else "%.0f km" % (metres / 1000.0)

@@ -13,6 +13,7 @@ const LEVEL_DEFAULTS := {
 	"preview": "full",
 	"stars": {"three": 1, "two": 3},
 	"hint": "",
+	"markers": true,
 }
 const BURN_DT := 0.05
 const LANDING_DT := 0.2

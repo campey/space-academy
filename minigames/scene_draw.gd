@@ -1,0 +1,78 @@
+class_name SceneDraw
+extends RefCounted
+## Drawing helpers shared by the mini-games. Call from inside _draw.
+
+static func make_stars(count: int, seed_value: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var out: Array = []
+	for i in count:
+		out.append(Vector3(rng.randf(), rng.randf(), rng.randf_range(0.8, 2.4)))
+	return out
+
+
+static func background(ci: CanvasItem, area: Vector2, stars: Array) -> void:
+	ci.draw_rect(Rect2(Vector2.ZERO, area), Palette.SPACE)
+	for s in stars:
+		ci.draw_circle(Vector2(s.x * area.x, s.y * area.y), s.z, Color(1, 1, 1, 0.35 + 0.1 * s.z))
+
+
+static func planet(ci: CanvasItem, view: WorldView, level: Dictionary) -> void:
+	var r: float = level.planet.radius * view.scale
+	ci.draw_circle(view.center, r * 1.06, Color(Palette.PLANET_EDGE.r, Palette.PLANET_EDGE.g, Palette.PLANET_EDGE.b, 0.18))
+	ci.draw_circle(view.center, r, Palette.PLANET)
+	ci.draw_arc(view.center, r, 0.0, TAU, 96, Palette.PLANET_EDGE, 3.0, true)
+
+
+static func dashed_circle(ci: CanvasItem, c: Vector2, radius: float, color: Color, width: float) -> void:
+	var segments := 72
+	for i in segments:
+		if i % 2 == 0:
+			var a0 := TAU * i / segments
+			ci.draw_arc(c, radius, a0, a0 + TAU / segments, 4, color, width, true)
+
+
+static func goal_markers(ci: CanvasItem, view: WorldView, level: Dictionary) -> void:
+	var planet_r: float = level.planet.radius
+	for g in level.goals:
+		match g.type:
+			"apoapsis_alt_at_least", "periapsis_alt_at_least":
+				dashed_circle(ci, view.center, (planet_r + g.value) * view.scale, Color(Palette.GOOD, 0.8), 3.0)
+			"apoapsis_alt_between", "periapsis_alt_between":
+				var mid: float = planet_r + (g.min + g.max) * 0.5
+				ci.draw_arc(view.center, mid * view.scale, 0.0, TAU, 128, Color(Palette.GOOD, 0.16), (g.max - g.min) * view.scale)
+				dashed_circle(ci, view.center, (planet_r + g.min) * view.scale, Color(Palette.GOOD, 0.7), 2.0)
+				dashed_circle(ci, view.center, (planet_r + g.max) * view.scale, Color(Palette.GOOD, 0.7), 2.0)
+			"land_in_zone":
+				# Zone angle is measured clockwise from the launch point (screen up).
+				var a0: float = deg_to_rad(-90.0 + g.center_deg - g.half_width_deg)
+				var a1: float = deg_to_rad(-90.0 + g.center_deg + g.half_width_deg)
+				ci.draw_arc(view.center, planet_r * view.scale + 6.0, a0, a1, 24, Palette.GOOD, 14.0, true)
+
+
+static func path(ci: CanvasItem, view: WorldView, pts: PackedVector2Array, color: Color, width: float, upto: float = 1.0, fade: bool = false) -> void:
+	var n := pts.size()
+	var last := int(float(n - 1) * clampf(upto, 0.0, 1.0))
+	for i in last:
+		var col := color
+		if fade:
+			col.a = color.a * (1.0 - float(i) / float(maxi(last, 1)))
+		ci.draw_line(view.to_screen(pts[i]), view.to_screen(pts[i + 1]), col, width, true)
+
+
+static func apsis_markers(ci: CanvasItem, view: WorldView, level: Dictionary, pos: Vector2, vel: Vector2, labelled: bool) -> void:
+	var el := OrbitMath.elements(level.planet.mu, pos, vel)
+	if not el.bound or el.periapsis_dir == Vector2.ZERO:
+		return
+	var font := ThemeDB.fallback_font
+	var pe: Vector2 = view.to_screen(el.periapsis_dir * el.periapsis)
+	var ap: Vector2 = view.to_screen(-el.periapsis_dir * el.apoapsis)
+	ci.draw_circle(pe, 8.0, Palette.ACCENT)
+	ci.draw_circle(ap, 8.0, Palette.ACCENT)
+	if labelled:
+		ci.draw_string(font, pe + Vector2(12, -12), "Pe", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.ACCENT)
+		ci.draw_string(font, ap + Vector2(12, -12), "Ap", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.ACCENT)
+
+
+static func text(ci: CanvasItem, at: Vector2, s: String, size: int = 28, color: Color = Palette.TEXT) -> void:
+	ci.draw_string(ThemeDB.fallback_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
