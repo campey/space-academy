@@ -1,0 +1,64 @@
+extends GutTest
+
+func _level(over: Dictionary = {}) -> Dictionary:
+	var l := {
+		"id": "t", "phase": "play", "control": "slingshot", "prompt": "x",
+		"launch_radius": 120000.0, "max_speed": 3000.0, "preview": "full",
+		"goals": [{"type": "any"}], "stars": {"three": 1, "two": 3},
+		"reference": {"prograde": 0.0, "radial": 0.0},
+	}
+	l.merge(over, true)
+	return LevelSim.with_defaults(l)
+
+func test_defaults_fill_toy_planet() -> void:
+	var l := _level()
+	assert_eq(l.planet.radius, 100000.0)
+	assert_eq(l.planet.mu, 4.0e11)
+
+func test_start_position_is_above_planet_in_screen_space() -> void:
+	var s := LevelSim.start_pos(_level())
+	assert_eq(s, Vector2(0, -120000.0))
+
+func test_slingshot_velocity_prograde_is_screen_right_radial_is_up() -> void:
+	assert_eq(LevelSim.velocity_from(1000.0, 0.0), Vector2(1000.0, 0.0))
+	assert_eq(LevelSim.velocity_from(0.0, 500.0), Vector2(0.0, -500.0))
+
+func test_circular_start_evaluates_as_orbit_with_zero_eccentricity() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var r := LevelSim.evaluate_state(_level(), LevelSim.start_pos(_level()), LevelSim.velocity_from(vc, 0.0))
+	assert_eq(r.outcome, "orbit")
+	assert_almost_eq(r.eccentricity, 0.0, 1e-6)
+	assert_almost_eq(r.apoapsis_alt, 20000.0, 1.0)
+
+func test_crash_reports_landing_angle() -> void:
+	var l := _level({"goals": [{"type": "land_in_zone", "center_deg": 10.0, "half_width_deg": 5.0}]})
+	var r := LevelSim.evaluate_state(l, LevelSim.start_pos(l), LevelSim.velocity_from(600.0, 0.0))
+	assert_eq(r.outcome, "crashed")
+	assert_not_null(r.landing_angle_deg)
+	assert_gt(r.landing_angle_deg, 0.0, "prograde throw lands ahead (clockwise on screen)")
+
+func test_stars_by_attempts() -> void:
+	var l := _level({"stars": {"three": 1, "two": 3}})
+	assert_eq(LevelSim.stars_for(l, 1), 3)
+	assert_eq(LevelSim.stars_for(l, 2), 2)
+	assert_eq(LevelSim.stars_for(l, 3), 2)
+	assert_eq(LevelSim.stars_for(l, 4), 1)
+
+func test_burn_prograde_increases_speed_by_accel_times_time() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var l := _level({"control": "burn", "burn_accel": 20.0, "start": {"prograde": vc, "radial": 0.0}})
+	var end := LevelSim.simulate_burn(l, [{"dir": "prograde", "start": 0.0, "duration": 5.0}])
+	var v0 := vc
+	# Gravity bends the path slightly during the burn, so allow a loose tolerance.
+	assert_almost_eq(end.vel.length(), v0 + 100.0, 3.0)
+
+func test_burn_retrograde_lowers_speed() -> void:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var l := _level({"control": "burn", "burn_accel": 20.0, "start": {"prograde": vc, "radial": 0.0}})
+	var end := LevelSim.simulate_burn(l, [{"dir": "retrograde", "start": 0.0, "duration": 5.0}])
+	assert_lt(end.vel.length(), vc - 90.0)
+
+func test_landing_angle_skipped_when_no_zone_goal() -> void:
+	var l := _level()
+	var r := LevelSim.evaluate_state(l, LevelSim.start_pos(l), LevelSim.velocity_from(600.0, 0.0))
+	assert_null(r.landing_angle_deg)
