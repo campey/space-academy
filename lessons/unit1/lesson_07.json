@@ -85,7 +85,7 @@
       "id": "u1l7e",
       "phase": "repack",
       "control": "slingshot",
-      "prompt": "Reach escape velocity (2.58 km/s at this height).",
+      "prompt": "Reach escape velocity (about 9,300 km/h, or 2,580 m/s, at this height).",
       "goals": [
         {
           "type": "outcome_is",

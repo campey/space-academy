@@ -157,7 +157,7 @@ func _draw() -> void:
 	draw_line(at + dir * 54.0, at + dir * 92.0, Palette.GOOD, 4.0, true)
 	SceneDraw.text(self, at + dir * 98.0, "PRO", 22, Palette.GOOD)
 	var el := OrbitMath.elements(mu, _pos, _vel)
-	SceneDraw.text(self, Vector2(24, 44), "T+ %d s    Speed %d m/s" % [roundi(_time), roundi(_vel.length())], 30)
+	SceneDraw.text(self, Vector2(24, 44), "T+ %d s    Speed %s" % [roundi(_time), Units.speed_text(_vel.length())], 30)
 	if level.preview != "off":
 		SceneDraw.text(self, Vector2(24, 84), "Highest %s    Lowest %s" % [_alt(el.apoapsis - radius), _alt(el.periapsis - radius)], 28, Palette.MUTED)
 

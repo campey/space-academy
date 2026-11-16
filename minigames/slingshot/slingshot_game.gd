@@ -170,7 +170,7 @@ func _draw() -> void:
 			draw_line(origin + lift + Vector2(26, 8), at, Palette.ACCENT, 5.0, true)
 			Mascot.draw_at(self, at, ms, skin)
 			_draw_angle_gauge(origin, vel)
-			SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %d m/s" % [roundi(LevelSim.launch_angle_deg(vel)), roundi(vel.length())], 32)
+			SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %s" % [roundi(LevelSim.launch_angle_deg(vel)), Units.speed_text(vel.length())], 32)
 		State.FLYING, State.DONE:
 			SceneDraw.path(self, view, _flight, Color(1, 1, 1, 0.45), 2.0, 1.0 if _orbiting else _flight_t)
 			Mascot.draw_at(self, view.to_screen(meerkat_position()), ms, skin)
@@ -191,14 +191,15 @@ func _draw_angle_gauge(origin: Vector2, vel: Vector2) -> void:
 	SceneDraw.text(self, origin + mid + Vector2(-6, 8), "%d°" % roundi(ang), 26, Palette.ACCENT)
 
 
-## The last few launches on this level, newest first.
+## The last few launches on this level, newest first, just under the live
+## angle and speed readout.
 func _draw_history() -> void:
 	var rows := history.recent(5)
 	if rows.is_empty():
 		return
 	var line_h := 36.0
-	var y := size.y - 24.0 - line_h * (rows.size() - 1)
-	SceneDraw.text(self, Vector2(24, y - line_h), "This mission", 24, Palette.MUTED)
+	var y := 140.0
+	SceneDraw.text(self, Vector2(24, 100), "This mission", 24, Palette.MUTED)
 	for e in rows:
 		var dot := Palette.MUTED
 		var outcome := "In flight..."
@@ -206,6 +207,6 @@ func _draw_history() -> void:
 			dot = Palette.GOOD if e.passed else Palette.BAD
 			outcome = e.summary
 		draw_circle(Vector2(34, y - 9), 8.0, dot)
-		var line := "#%d  %d°  %d m/s   %s" % [e.number, roundi(e.angle_deg), roundi(e.speed), outcome]
+		var line := "#%d  %d°  %s   %s" % [e.number, roundi(e.angle_deg), Units.speed_text(e.speed), outcome]
 		SceneDraw.text(self, Vector2(56, y), line, 26, Palette.TEXT if e.passed else Palette.MUTED)
 		y += line_h
