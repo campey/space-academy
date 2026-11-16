@@ -26,6 +26,18 @@ func _ready() -> void:
 	_stars = SceneDraw.make_stars(70, 7)
 
 
+## A retry keeps the history; a launch cut short is closed out so it never sits pending.
+func reset() -> void:
+	if history.has_pending():
+		history.resolve_last(AttemptLog.describe(_result), GoalEvaluator.check(level.goals, _result))
+	super.reset()
+
+
+## Ghost trails of finished launches only: a flight in progress must not show where it ends.
+func visible_trails() -> Array:
+	return history.recent(5).filter(func(e): return e.resolved)
+
+
 ## A new level starts a new mission; a retry (reset) keeps the history.
 func setup(lv: Dictionary, skin_name: String) -> void:
 	history.clear()
@@ -47,8 +59,7 @@ func launch(vel: Vector2) -> void:
 	var pos := LevelSim.start_pos(level)
 	_flight = OrbitMath.preview_points(level.planet.mu, level.planet.radius, pos, vel)
 	_result = LevelSim.evaluate_state(level, pos, vel)
-	history.add(vel.length(), LevelSim.launch_angle_deg(vel), AttemptLog.describe(_result),
-		GoalEvaluator.check(level.goals, _result), _flight)
+	history.add(vel.length(), LevelSim.launch_angle_deg(vel), _flight)
 	_flight_t = 0.0
 	_orbiting = false
 	_state = State.FLYING
@@ -105,7 +116,9 @@ func _process(delta: float) -> void:
 		if _flight_t >= 1.0:
 			_flight_t = 1.0
 			_state = State.DONE
-			_orbiting = _result.outcome == "orbit" and history.entries.back().passed
+			var passed := GoalEvaluator.check(level.goals, _result)
+			history.resolve_last(AttemptLog.describe(_result), passed)
+			_orbiting = _result.outcome == "orbit" and passed
 			attempt_finished.emit(_result)
 	elif _state == State.DONE and _orbiting:
 		_flight_t = fposmod(_flight_t + delta / FLIGHT_SECONDS, 1.0)
@@ -135,7 +148,7 @@ func _draw() -> void:
 	# Standing on the surface, not sunk into it, while aiming.
 	var alt_px := (LevelSim.start_pos(level).length() - radius) * view.scale
 	var lift := Vector2(0.0, -maxf(0.0, ms * 0.95 - alt_px))
-	for e in history.recent(5):
+	for e in visible_trails():
 		var c := Palette.GOOD if e.passed else Palette.BAD
 		SceneDraw.path(self, view, e.path, Color(c, 0.3), 2.0)
 	match _state:
@@ -187,8 +200,12 @@ func _draw_history() -> void:
 	var y := size.y - 24.0 - line_h * (rows.size() - 1)
 	SceneDraw.text(self, Vector2(24, y - line_h), "This mission", 24, Palette.MUTED)
 	for e in rows:
-		var dot := Palette.GOOD if e.passed else Palette.BAD
+		var dot := Palette.MUTED
+		var outcome := "In flight..."
+		if e.resolved:
+			dot = Palette.GOOD if e.passed else Palette.BAD
+			outcome = e.summary
 		draw_circle(Vector2(34, y - 9), 8.0, dot)
-		var line := "#%d  %d°  %d m/s   %s" % [e.number, roundi(e.angle_deg), roundi(e.speed), e.summary]
+		var line := "#%d  %d°  %d m/s   %s" % [e.number, roundi(e.angle_deg), roundi(e.speed), outcome]
 		SceneDraw.text(self, Vector2(56, y), line, 26, Palette.TEXT if e.passed else Palette.MUTED)
 		y += line_h

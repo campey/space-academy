@@ -27,12 +27,26 @@ func test_describe_landing_ahead_and_behind() -> void:
 	assert_eq(AttemptLog.describe(_res({"landing_distance": 45000.0})), "Landed 45 km ahead")
 	assert_eq(AttemptLog.describe(_res({"landing_distance": -21000.0})), "Landed 21 km behind")
 
+func test_new_entry_is_pending_with_no_outcome() -> void:
+	var log := AttemptLog.new()
+	var e := log.add(500.0, 30.0)
+	assert_false(e.resolved)
+	assert_eq(e.summary, "")
+	assert_false(e.passed)
+
+func test_resolve_fills_in_the_latest_pending_entry() -> void:
+	var log := AttemptLog.new()
+	log.add(500.0, 30.0)
+	log.resolve_last("Fell back, peak 4 km", true)
+	assert_true(log.entries[0].resolved)
+	assert_eq(log.entries[0].summary, "Fell back, peak 4 km")
+	assert_true(log.entries[0].passed)
+
 func test_log_numbers_attempts_and_returns_newest_first() -> void:
 	var log := AttemptLog.new()
-	log.add(500.0, 30.0, "a", false)
-	log.add(600.0, 40.0, "b", true)
-	log.add(700.0, 50.0, "c", false)
-	assert_eq(log.entries.size(), 3)
+	for i in 3:
+		log.add(500.0 + i, 30.0)
+		log.resolve_last("x", false)
 	var recent := log.recent(2)
 	assert_eq(recent.size(), 2)
 	assert_eq(recent[0].number, 3)
@@ -40,10 +54,10 @@ func test_log_numbers_attempts_and_returns_newest_first() -> void:
 
 func test_clear_empties_the_log() -> void:
 	var log := AttemptLog.new()
-	log.add(1.0, 1.0, "a", true)
+	log.add(1.0, 1.0)
 	log.clear()
 	assert_eq(log.entries.size(), 0)
-	assert_eq(log.add(1.0, 1.0, "b", true).number, 1, "numbering restarts")
+	assert_eq(log.add(1.0, 1.0).number, 1, "numbering restarts")
 
 # ---- Slingshot integration -------------------------------------------------
 
@@ -52,28 +66,53 @@ func _level() -> Dictionary:
 		"goals": [{"type": "apoapsis_alt_at_least", "value": 40000.0}],
 		"reference": {"prograde": 0.0, "radial": 1200.0}})
 
-func test_slingshot_records_each_launch_with_angle_speed_and_result() -> void:
+func test_a_launch_in_flight_does_not_reveal_its_outcome() -> void:
 	var g := SlingshotGame.new()
 	g.setup(_level(), "meerkat")
 	g.launch(Vector2(500, -300))
-	assert_eq(g.history.entries.size(), 1)
+	assert_eq(g.history.entries.size(), 1, "the launch is logged straight away")
 	var e: Dictionary = g.history.entries[0]
-	assert_almost_eq(e.angle_deg, 30.96, 0.05)
+	assert_almost_eq(e.angle_deg, 30.96, 0.05, "angle is an input, so it is shown")
 	assert_almost_eq(e.speed, 583.1, 0.2)
+	assert_false(e.resolved, "outcome is hidden while in flight")
+	assert_eq(e.summary, "")
+	g._process(1.0)  # part-way through the flight
+	assert_false(g.history.entries[0].resolved)
+	assert_eq(g.visible_trails().size(), 0, "no ghost trail of the flight in progress")
+	g.free()
+
+func test_the_outcome_appears_when_the_flight_completes() -> void:
+	var g := SlingshotGame.new()
+	g.setup(_level(), "meerkat")
+	g.launch(Vector2(500, -300))
+	g._process(10.0)
+	var e: Dictionary = g.history.entries[0]
+	assert_true(e.resolved)
 	assert_false(e.passed, "too weak for a 40 km peak")
 	assert_string_contains(e.summary, "Fell back")
+	assert_eq(g.visible_trails().size(), 1, "the finished flight leaves a ghost trail")
 	g.free()
 
 func test_history_survives_a_retry_but_not_a_new_level() -> void:
 	var g := SlingshotGame.new()
 	g.setup(_level(), "meerkat")
 	g.launch(Vector2(500, -300))
+	g._process(10.0)
 	g.reset()
 	g.launch(Vector2(0, -1200))
+	g._process(10.0)
 	assert_eq(g.history.entries.size(), 2, "retries keep the mission history")
 	assert_true(g.history.entries[1].passed)
 	g.setup(_level(), "meerkat")
 	assert_eq(g.history.entries.size(), 0, "a new level starts a new mission")
+	g.free()
+
+func test_reset_mid_flight_does_not_leave_an_entry_stuck_pending() -> void:
+	var g := SlingshotGame.new()
+	g.setup(_level(), "meerkat")
+	g.launch(Vector2(500, -300))
+	g.reset()
+	assert_true(g.history.entries[0].resolved)
 	g.free()
 
 # ---- Orbits keep going once the objective is met ---------------------------

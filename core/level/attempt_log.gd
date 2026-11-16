@@ -6,17 +6,34 @@ extends RefCounted
 var entries: Array = []
 
 
-func add(speed: float, angle_deg: float, summary: String, passed: bool, path: PackedVector2Array = PackedVector2Array()) -> Dictionary:
+## Log a launch the moment it happens. Only the inputs are known then; the
+## outcome stays hidden until resolve_last, so the log never predicts the future.
+func add(speed: float, angle_deg: float, path: PackedVector2Array = PackedVector2Array()) -> Dictionary:
 	var e := {
 		"number": entries.size() + 1,
 		"speed": speed,
 		"angle_deg": angle_deg,
-		"summary": summary,
-		"passed": passed,
 		"path": path,
+		"resolved": false,
+		"summary": "",
+		"passed": false,
 	}
 	entries.append(e)
 	return e
+
+
+## Fill in the outcome of the most recent launch once its flight is complete.
+func resolve_last(summary: String, passed: bool) -> void:
+	if entries.is_empty():
+		return
+	var e: Dictionary = entries[entries.size() - 1]
+	e.summary = summary
+	e.passed = passed
+	e.resolved = true
+
+
+func has_pending() -> bool:
+	return not entries.is_empty() and not entries[entries.size() - 1].resolved
 
 
 ## The last `count` entries, newest first.
