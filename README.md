@@ -18,8 +18,16 @@ a slingshot mini-game and a burn mini-game. Design: `docs/superpowers/specs/`.
    bundled GUT 9.4.0 in `addons/gut`.
 3. Screenshots (dev tool): `xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/screenshot.gd -- <out_dir>`
 
-Export to Android or iOS needs Godot export templates and platform tooling; this has
-**not** been tried yet (iOS needs a Mac, Xcode and an Apple developer account).
+## Android build
+
+`./scripts/build_android.sh` makes a debug-signed APK (arm64, portrait, no permissions,
+min SDK 21) at `builds/meerkit-space-academy-debug.apk`; install it by sideloading.
+It needs Godot 4.4.1 plus its export templates, a JDK, the Android SDK and a debug
+keystore configured in Godot's Editor Settings. Two things that cost time: the project
+must have `textures/vram_compression/import_etc2_astc=true` (Godot reports a blank error
+without it), and the package id `app.meerkit.spaceacademy` is a placeholder to change
+before any store release. The APK was built and signature-checked but **not yet run on a
+device**. iOS needs a Mac, Xcode and an Apple developer account and has not been tried.
 
 ## Layout
 

@@ -1,5 +1,4 @@
 .godot/
 *.translation
 builds/
-export_presets.cfg
 .import/
