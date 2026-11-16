@@ -1,6 +1,7 @@
-# Meerkat Space Academy — Design Spec
+# Meerkit Space Academy — Design Spec
 
-Working title: **Meerkat Space Academy** (repo: `space-academy`).
+Working title: **Meerkit Space Academy** (repo: `space-academy`). Earlier working titles: Training Space Kittens, Meerkat Space Academy.
+Backronym: **MEER** (Mobile Education, Exploration and Rocketry) + **KIT** (Knowledge, Instruction and Training).
 Date: 2026-11-13. Status: draft for review.
 
 ## 1. Purpose
@@ -26,7 +27,7 @@ concept per lesson before moving on.
 | Teaching method | Semantic waves (Raspberry Pi Foundation framework): every lesson moves concrete → abstract → concrete. |
 | Assets and data | Original art and values. Real KSA assets are not used (RocketWerkz permission unknown). |
 | Physics values | Real equations on a fictional **toy planet** first; real KSA values later as a data change. |
-| Name / mascot | Meerkats are instructor and students; a space kitten is an unlockable skin. Name and mascot are swappable data (see 8). |
+| Name / mascot | Meerkats are instructor and students (the beginners are "meerkits"); a space kitten is an unlockable skin. Name and mascot are swappable data (see 8). |
 
 ## 3. Lesson structure (semantic wave)
 
@@ -139,7 +140,7 @@ awards stars → progress store saves them.
 ## 8. Swappable name and mascot
 
 The title, mascot art, instructor name and flavour text live in `branding/` as
-data, so renaming or reskinning changes no code. Before publishing, check the
+data, so renaming or reskinning changes no code. Before publishing, check that "Meerkit" is not already a registered name, check the
 MeerKAT facility name (South African Radio Astronomy Observatory) and the use
 of "Space" and "Academy" next to Kitten Space Agency's name against RocketWerkz's
 fan-project policy.

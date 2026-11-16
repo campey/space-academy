@@ -1,0 +1,12 @@
+{
+  "app_name": "Meerkit Space Academy",
+  "backronym": {
+    "MEER": "Mobile Education, Exploration and Rocketry",
+    "KIT": "Knowledge, Instruction and Training"
+  },
+  "instructor": "Mission Control Meerkat",
+  "student": "meerkit",
+  "default_skin": "meerkat",
+  "unlockable_skins": ["kitten"],
+  "tagline": "Learn to fly, one yeet at a time."
+}
