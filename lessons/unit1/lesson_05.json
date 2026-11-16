@@ -1,0 +1,167 @@
+{
+  "id": "u1l5",
+  "order": 5,
+  "title": "Prograde and retrograde",
+  "concept": "Burning forward raises the far side, backward lowers it",
+  "card": {
+    "term": "Prograde",
+    "title": "Prograde and retrograde",
+    "body": "Prograde is the direction you are moving; retrograde is the opposite. Burn prograde and the opposite side of your orbit rises. Burn retrograde and it drops.",
+    "visual": "burn"
+  },
+  "levels": [
+    {
+      "id": "u1l5a",
+      "phase": "play",
+      "control": "burn",
+      "prompt": "Hold PROGRADE and watch the orbit change.",
+      "goals": [
+        {
+          "type": "any"
+        }
+      ],
+      "preview": "full",
+      "start": {
+        "prograde": 1825.74,
+        "radial": 0.0
+      },
+      "burn_accel": 20.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "start": 0,
+            "duration": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "u1l5b",
+      "phase": "play",
+      "control": "burn",
+      "prompt": "Raise your apoapsis to at least 60 km.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "apoapsis_alt_at_least",
+          "value": 60000.0
+        }
+      ],
+      "preview": "full",
+      "start": {
+        "prograde": 1825.74,
+        "radial": 0.0
+      },
+      "burn_accel": 20.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "start": 0,
+            "duration": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "u1l5c",
+      "phase": "apply",
+      "control": "burn",
+      "prompt": "Raise the apoapsis to between 80 and 120 km.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "apoapsis_alt_between",
+          "min": 80000.0,
+          "max": 120000.0
+        }
+      ],
+      "preview": "fading",
+      "start": {
+        "prograde": 1825.74,
+        "radial": 0.0
+      },
+      "burn_accel": 20.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "start": 0,
+            "duration": 12.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "u1l5d",
+      "phase": "apply",
+      "control": "burn",
+      "prompt": "Burn RETROGRADE to drop the lowest point to between 3 and 15 km.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "periapsis_alt_between",
+          "min": 3000.0,
+          "max": 15000.0
+        }
+      ],
+      "preview": "fading",
+      "start": {
+        "prograde": 1825.74,
+        "radial": 0.0
+      },
+      "burn_accel": 20.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "retrograde",
+            "start": 0,
+            "duration": 2.3
+          }
+        ]
+      }
+    },
+    {
+      "id": "u1l5e",
+      "phase": "repack",
+      "control": "burn",
+      "prompt": "Raise apoapsis to 150-200 km.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "apoapsis_alt_between",
+          "min": 150000.0,
+          "max": 200000.0
+        }
+      ],
+      "preview": "off",
+      "start": {
+        "prograde": 1825.74,
+        "radial": 0.0
+      },
+      "burn_accel": 40.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "start": 0,
+            "duration": 8.7
+          }
+        ]
+      }
+    }
+  ]
+}

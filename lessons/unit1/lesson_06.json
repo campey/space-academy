@@ -1,0 +1,158 @@
+{
+  "id": "u1l6",
+  "order": 6,
+  "title": "Circularise",
+  "concept": "Burn at an apsis to round the orbit",
+  "card": {
+    "term": "Circularise",
+    "title": "Circularise",
+    "body": "To make an orbit round, burn prograde at the apoapsis to raise the low side, or retrograde at the periapsis to lower the high side. Burn at the marker and the orbit rounds out.",
+    "visual": "circularise"
+  },
+  "levels": [
+    {
+      "id": "u1l6a",
+      "phase": "play",
+      "control": "burn",
+      "prompt": "Burn PROGRADE as you reach the high point.",
+      "goals": [
+        {
+          "type": "any"
+        }
+      ],
+      "preview": "full",
+      "start": {
+        "radius": 178985.5,
+        "prograde": 1286.87,
+        "radial": 81.1
+      },
+      "burn_accel": 20.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "start": 19.72,
+            "duration": 10.55
+          }
+        ]
+      },
+      "hint": "Use time warp to get there faster."
+    },
+    {
+      "id": "u1l6b",
+      "phase": "play",
+      "control": "burn",
+      "prompt": "Round the orbit: eccentricity under 0.08.",
+      "goals": [
+        {
+          "type": "eccentricity_below",
+          "value": 0.08
+        }
+      ],
+      "preview": "full",
+      "start": {
+        "radius": 196841.2,
+        "prograde": 1192.31,
+        "radial": 140.14
+      },
+      "burn_accel": 20.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "start": 38.98,
+            "duration": 12.04
+          }
+        ]
+      }
+    },
+    {
+      "id": "u1l6c",
+      "phase": "apply",
+      "control": "burn",
+      "prompt": "Circularise at the high point: eccentricity under 0.04.",
+      "goals": [
+        {
+          "type": "eccentricity_below",
+          "value": 0.04
+        }
+      ],
+      "preview": "fading",
+      "start": {
+        "radius": 194623.9,
+        "prograde": 1217.03,
+        "radial": 178.7
+      },
+      "burn_accel": 20.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "start": 54.25,
+            "duration": 11.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "u1l6d",
+      "phase": "apply",
+      "control": "burn",
+      "prompt": "This time burn RETROGRADE at the low point.",
+      "goals": [
+        {
+          "type": "eccentricity_below",
+          "value": 0.05
+        },
+        {
+          "type": "periapsis_alt_at_least",
+          "value": 5000.0
+        }
+      ],
+      "preview": "fading",
+      "start": {
+        "radius": 120183.5,
+        "prograde": 2015.35,
+        "radial": -413.04
+      },
+      "burn_accel": 20.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "retrograde",
+            "start": 37.62,
+            "duration": 14.75
+          }
+        ]
+      }
+    },
+    {
+      "id": "u1l6e",
+      "phase": "repack",
+      "control": "burn",
+      "prompt": "Circularise: eccentricity under 0.02.",
+      "goals": [
+        {
+          "type": "eccentricity_below",
+          "value": 0.02
+        }
+      ],
+      "preview": "off",
+      "start": {
+        "radius": 184170.3,
+        "prograde": 1259.06,
+        "radial": 193.63
+      },
+      "burn_accel": 20.0,
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "start": 54.24,
+            "duration": 11.53
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "id": "u1l3",
+  "order": 3,
+  "title": "Around the world",
+  "concept": "Sideways speed turns a fall into an orbit",
+  "card": {
+    "term": "Orbit",
+    "title": "Falling around the planet",
+    "body": "Throw sideways fast enough and the ground curves away as fast as you fall. You keep missing the planet: that is an orbit.",
+    "visual": "orbit"
+  },
+  "levels": [
+    {
+      "id": "u1l3a",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Throw it sideways, as hard as you can.",
+      "goals": [
+        {
+          "type": "any"
+        }
+      ],
+      "preview": "full",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 1900,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l3b",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Make it go all the way around.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        }
+      ],
+      "preview": "full",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 1900,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l3c",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "Reach a stable orbit.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 2000,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l3d",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "Orbit, and climb at least 60 km at the highest point.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "apoapsis_alt_at_least",
+          "value": 60000.0
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 2100,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l3e",
+      "phase": "repack",
+      "control": "slingshot",
+      "prompt": "Stable orbit with the lowest point above 15 km.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "periapsis_alt_at_least",
+          "value": 15000.0
+        }
+      ],
+      "preview": "off",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 1900,
+        "radial": 0
+      }
+    }
+  ]
+}

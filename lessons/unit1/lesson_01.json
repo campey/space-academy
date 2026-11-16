@@ -1,0 +1,107 @@
+{
+  "id": "u1l1",
+  "order": 1,
+  "title": "Yeet",
+  "concept": "Gravity bends every throw into an arc",
+  "card": {
+    "term": "Gravity",
+    "title": "Gravity pulls you back",
+    "body": "The planet keeps pulling the meerkat toward it, so every throw curves back down. Launch speed and angle decide where it lands.",
+    "visual": "gravity"
+  },
+  "levels": [
+    {
+      "id": "u1l1a",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Pull back and let go!",
+      "goals": [
+        {
+          "type": "any"
+        }
+      ],
+      "preview": "full",
+      "max_speed": 1500,
+      "reference": {
+        "prograde": 800,
+        "radial": 400
+      }
+    },
+    {
+      "id": "u1l1b",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Land in the glowing zone.",
+      "goals": [
+        {
+          "type": "land_in_zone",
+          "center_deg": 25.8,
+          "half_width_deg": 6.0
+        }
+      ],
+      "preview": "full",
+      "max_speed": 1500,
+      "reference": {
+        "prograde": 800,
+        "radial": 400
+      }
+    },
+    {
+      "id": "u1l1c",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "A little farther this time.",
+      "goals": [
+        {
+          "type": "land_in_zone",
+          "center_deg": 44.5,
+          "half_width_deg": 6.0
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 2000,
+      "reference": {
+        "prograde": 1200,
+        "radial": 300
+      }
+    },
+    {
+      "id": "u1l1d",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "Now land behind where you started.",
+      "goals": [
+        {
+          "type": "land_in_zone",
+          "center_deg": -25.8,
+          "half_width_deg": 6.0
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 1500,
+      "reference": {
+        "prograde": -800,
+        "radial": 400
+      }
+    },
+    {
+      "id": "u1l1e",
+      "phase": "repack",
+      "control": "slingshot",
+      "prompt": "Land in the zone. No preview this time.",
+      "goals": [
+        {
+          "type": "land_in_zone",
+          "center_deg": 58.5,
+          "half_width_deg": 6.0
+        }
+      ],
+      "preview": "off",
+      "max_speed": 2000,
+      "reference": {
+        "prograde": 1200,
+        "radial": 600
+      }
+    }
+  ]
+}

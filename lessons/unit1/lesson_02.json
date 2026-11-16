@@ -1,0 +1,106 @@
+{
+  "id": "u1l2",
+  "order": 2,
+  "title": "Higher",
+  "concept": "The highest point of a flight is its apoapsis",
+  "card": {
+    "term": "Apoapsis",
+    "title": "Apoapsis",
+    "body": "The highest point of your path is called the apoapsis. Throw harder and it climbs higher.",
+    "visual": "apoapsis"
+  },
+  "levels": [
+    {
+      "id": "u1l2a",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Throw straight up.",
+      "goals": [
+        {
+          "type": "any"
+        }
+      ],
+      "preview": "full",
+      "max_speed": 2400,
+      "reference": {
+        "prograde": 0,
+        "radial": 800
+      }
+    },
+    {
+      "id": "u1l2b",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Throw it high: at least 40 km up.",
+      "goals": [
+        {
+          "type": "apoapsis_alt_at_least",
+          "value": 40000.0
+        }
+      ],
+      "preview": "full",
+      "max_speed": 2400,
+      "reference": {
+        "prograde": 0,
+        "radial": 1200
+      }
+    },
+    {
+      "id": "u1l2c",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "Peak between 60 and 100 km.",
+      "goals": [
+        {
+          "type": "apoapsis_alt_between",
+          "min": 60000.0,
+          "max": 100000.0
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 2400,
+      "reference": {
+        "prograde": 0,
+        "radial": 1500
+      }
+    },
+    {
+      "id": "u1l2d",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "Peak between 100 and 150 km.",
+      "goals": [
+        {
+          "type": "apoapsis_alt_between",
+          "min": 100000.0,
+          "max": 150000.0
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 2400,
+      "reference": {
+        "prograde": 0,
+        "radial": 1700
+      }
+    },
+    {
+      "id": "u1l2e",
+      "phase": "repack",
+      "control": "slingshot",
+      "prompt": "Raise your apoapsis to between 150 and 200 km.",
+      "goals": [
+        {
+          "type": "apoapsis_alt_between",
+          "min": 150000.0,
+          "max": 200000.0
+        }
+      ],
+      "preview": "off",
+      "max_speed": 2400,
+      "reference": {
+        "prograde": 0,
+        "radial": 1900
+      }
+    }
+  ]
+}

@@ -62,3 +62,14 @@ func test_landing_angle_skipped_when_no_zone_goal() -> void:
 	var l := _level()
 	var r := LevelSim.evaluate_state(l, LevelSim.start_pos(l), LevelSim.velocity_from(600.0, 0.0))
 	assert_null(r.landing_angle_deg)
+
+func test_defaults_for_optional_level_fields() -> void:
+	var l := LevelSim.with_defaults({"id": "x", "phase": "play", "control": "slingshot", "prompt": "p", "goals": [{"type": "any"}], "reference": {"prograde": 0.0, "radial": 0.0}})
+	assert_eq(l.launch_radius, 120000.0)
+	assert_eq(l.max_speed, 3000.0)
+	assert_eq(l.preview, "full")
+	assert_eq(l.stars, {"three": 1, "two": 3})
+
+func test_start_radius_overrides_launch_radius() -> void:
+	var l := _level({"control": "burn", "start": {"prograde": 1800.0, "radial": 10.0, "radius": 119000.0}})
+	assert_eq(LevelSim.start_pos(l), Vector2(0, -119000.0))

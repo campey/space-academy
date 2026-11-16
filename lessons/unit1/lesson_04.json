@@ -1,0 +1,124 @@
+{
+  "id": "u1l4",
+  "order": 4,
+  "title": "Ellipse",
+  "concept": "Orbits stretch into ellipses with a low and a high point",
+  "card": {
+    "term": "Periapsis",
+    "title": "Periapsis and apoapsis",
+    "body": "An orbit has a lowest point, the periapsis, and a highest point, the apoapsis. Throw faster from the same spot and the apoapsis climbs while the periapsis stays put.",
+    "visual": "ellipse"
+  },
+  "levels": [
+    {
+      "id": "u1l4a",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Throw sideways a bit harder than before.",
+      "goals": [
+        {
+          "type": "any"
+        }
+      ],
+      "preview": "full",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 2000,
+        "radial": 0
+      },
+      "hint": "Watch the two markers."
+    },
+    {
+      "id": "u1l4b",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Stretch the orbit so the high point is 50 to 90 km up.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "apoapsis_alt_between",
+          "min": 50000.0,
+          "max": 90000.0
+        }
+      ],
+      "preview": "full",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 1980,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l4c",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "High point 90 to 140 km.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "apoapsis_alt_between",
+          "min": 90000.0,
+          "max": 140000.0
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 2070,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l4d",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "High point 150 to 250 km.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "apoapsis_alt_between",
+          "min": 150000.0,
+          "max": 250000.0
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 2200,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l4e",
+      "phase": "repack",
+      "control": "slingshot",
+      "prompt": "Apoapsis 100 to 160 km with periapsis above 15 km.",
+      "goals": [
+        {
+          "type": "apoapsis_alt_between",
+          "min": 100000.0,
+          "max": 160000.0
+        },
+        {
+          "type": "periapsis_alt_at_least",
+          "value": 15000.0
+        }
+      ],
+      "preview": "off",
+      "max_speed": 3000,
+      "reference": {
+        "prograde": 2100,
+        "radial": 0
+      }
+    }
+  ]
+}

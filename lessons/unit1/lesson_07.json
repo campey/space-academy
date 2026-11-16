@@ -1,0 +1,103 @@
+{
+  "id": "u1l7",
+  "order": 7,
+  "title": "Escape",
+  "concept": "Fast enough and gravity never wins",
+  "card": {
+    "term": "Escape velocity",
+    "title": "Escape velocity",
+    "body": "Past a certain speed the meerkat never falls back. That speed is the escape velocity, about 1.41 times the speed of a circular orbit.",
+    "visual": "escape"
+  },
+  "levels": [
+    {
+      "id": "u1l7a",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Throw it as hard as you can.",
+      "goals": [
+        {
+          "type": "any"
+        }
+      ],
+      "preview": "full",
+      "max_speed": 3500,
+      "reference": {
+        "prograde": 2700,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l7b",
+      "phase": "play",
+      "control": "slingshot",
+      "prompt": "Throw it so it never comes back.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "escaped"
+        }
+      ],
+      "preview": "full",
+      "max_speed": 3500,
+      "reference": {
+        "prograde": 2700,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l7c",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "Escape the planet.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "escaped"
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 3500,
+      "reference": {
+        "prograde": 2800,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l7d",
+      "phase": "apply",
+      "control": "slingshot",
+      "prompt": "Escape with a narrower power range.",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "escaped"
+        }
+      ],
+      "preview": "fading",
+      "max_speed": 2800,
+      "reference": {
+        "prograde": 2650,
+        "radial": 0
+      }
+    },
+    {
+      "id": "u1l7e",
+      "phase": "repack",
+      "control": "slingshot",
+      "prompt": "Reach escape velocity (2.58 km/s at this height).",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "escaped"
+        }
+      ],
+      "preview": "off",
+      "max_speed": 3500,
+      "reference": {
+        "prograde": 2750,
+        "radial": 0
+      }
+    }
+  ]
+}

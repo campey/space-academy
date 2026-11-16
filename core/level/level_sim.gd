@@ -7,6 +7,13 @@ extends RefCounted
 ## and radial (outward) is screen-up.
 
 const DEFAULT_PLANET := {"radius": 100000.0, "mu": 4.0e11}
+const LEVEL_DEFAULTS := {
+	"launch_radius": 120000.0,
+	"max_speed": 3000.0,
+	"preview": "full",
+	"stars": {"three": 1, "two": 3},
+	"hint": "",
+}
 const BURN_DT := 0.05
 const LANDING_DT := 0.2
 const LANDING_MAX_STEPS := 20000
@@ -14,6 +21,9 @@ const LANDING_MAX_STEPS := 20000
 
 static func with_defaults(level: Dictionary) -> Dictionary:
 	var l := level.duplicate(true)
+	for key in LEVEL_DEFAULTS:
+		if not l.has(key):
+			l[key] = LEVEL_DEFAULTS[key].duplicate(true) if LEVEL_DEFAULTS[key] is Dictionary else LEVEL_DEFAULTS[key]
 	var planet := DEFAULT_PLANET.duplicate()
 	planet.merge(l.get("planet", {}), true)
 	l["planet"] = planet
@@ -21,7 +31,7 @@ static func with_defaults(level: Dictionary) -> Dictionary:
 
 
 static func start_pos(level: Dictionary) -> Vector2:
-	return Vector2(0.0, -level.launch_radius)
+	return Vector2(0.0, -level.get("start", {}).get("radius", level.launch_radius))
 
 
 static func velocity_from(prograde: float, radial: float) -> Vector2:

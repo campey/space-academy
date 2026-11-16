@@ -1,0 +1,135 @@
+class_name LessonLibrary
+extends RefCounted
+## Loads lesson JSON files and rejects malformed ones loudly.
+
+const PHASE_ORDER := ["play", "apply", "repack"]
+const PREVIEWS := ["full", "fading", "off"]
+const CONTROLS := ["slingshot", "burn"]
+const GOAL_FIELDS := {
+	"any": [],
+	"apoapsis_alt_at_least": ["value"],
+	"apoapsis_alt_between": ["min", "max"],
+	"periapsis_alt_at_least": ["value"],
+	"periapsis_alt_between": ["min", "max"],
+	"outcome_is": ["value"],
+	"eccentricity_below": ["value"],
+	"land_in_zone": ["center_deg", "half_width_deg"],
+}
+
+
+## Returns { lessons: Array[Dictionary] (sorted, defaults applied), errors: Array[String] }.
+static func load_all(dir_path: String) -> Dictionary:
+	var lessons: Array = []
+	var errors: Array = []
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return {"lessons": lessons, "errors": ["cannot open %s" % dir_path]}
+	var files: Array = []
+	for f in dir.get_files():
+		if f.begins_with("lesson_") and f.ends_with(".json"):
+			files.append(f)
+	files.sort()
+	for f in files:
+		var path := "%s/%s" % [dir_path, f]
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(path)) != OK or typeof(json.data) != TYPE_DICTIONARY:
+			errors.append("%s: not valid JSON object" % f)
+			continue
+		var errs := validate(json.data)
+		for e in errs:
+			errors.append("%s: %s" % [f, e])
+		if errs.is_empty():
+			lessons.append(_with_level_defaults(json.data))
+	lessons.sort_custom(func(a, b): return a.order < b.order)
+	return {"lessons": lessons, "errors": errors}
+
+
+static func validate(lesson: Dictionary) -> Array:
+	var errs: Array = []
+	for key in ["id", "order", "title", "card", "levels"]:
+		if not lesson.has(key):
+			errs.append("lesson missing '%s'" % key)
+	if not errs.is_empty():
+		return errs
+	if typeof(lesson.card) != TYPE_DICTIONARY:
+		return ["card must be an object"]
+	for key in ["term", "title", "body"]:
+		if not lesson.card.has(key):
+			errs.append("card missing '%s'" % key)
+	if typeof(lesson.levels) != TYPE_ARRAY or lesson.levels.is_empty():
+		errs.append("levels must be a non-empty array")
+		return errs
+	var seen := {}
+	var last_phase := -1
+	for lv in lesson.levels:
+		var id := str(lv.get("id", "?"))
+		if seen.has(id):
+			errs.append("duplicate level id '%s'" % id)
+		seen[id] = true
+		var phase_idx: int = PHASE_ORDER.find(lv.get("phase", ""))
+		if phase_idx == -1:
+			errs.append("%s: unknown phase" % id)
+		elif phase_idx < last_phase:
+			errs.append("%s: phases must run play, apply, repack" % id)
+		else:
+			last_phase = phase_idx
+		errs.append_array(_validate_level(lv, id))
+	return errs
+
+
+static func _validate_level(lv: Dictionary, id: String) -> Array:
+	var errs: Array = []
+	for key in ["id", "phase", "control", "prompt", "goals", "reference"]:
+		if not lv.has(key):
+			errs.append("%s: missing '%s'" % [id, key])
+	if not errs.is_empty():
+		return errs
+	if not lv.control in CONTROLS:
+		errs.append("%s: unknown control '%s'" % [id, lv.control])
+		return errs
+	if lv.has("preview") and not lv.preview in PREVIEWS:
+		errs.append("%s: unknown preview '%s'" % [id, lv.preview])
+	if typeof(lv.goals) != TYPE_ARRAY or lv.goals.is_empty():
+		errs.append("%s: goals must be a non-empty array" % id)
+	else:
+		for g in lv.goals:
+			errs.append_array(_validate_goal(g, id))
+	if lv.control == "slingshot":
+		if not (lv.reference.has("prograde") and lv.reference.has("radial")):
+			errs.append("%s: slingshot reference needs prograde and radial" % id)
+		else:
+			var max_speed: float = lv.get("max_speed", LevelSim.LEVEL_DEFAULTS.max_speed)
+			if Vector2(lv.reference.prograde, lv.reference.radial).length() > max_speed:
+				errs.append("%s: reference speed exceeds max_speed" % id)
+	else:
+		if not lv.has("start") or not lv.has("burn_accel"):
+			errs.append("%s: burn level needs start and burn_accel" % id)
+		if not lv.reference.has("plan") or typeof(lv.reference.plan) != TYPE_ARRAY or lv.reference.plan.is_empty():
+			errs.append("%s: burn reference needs a plan" % id)
+		else:
+			for b in lv.reference.plan:
+				for key in ["dir", "start", "duration"]:
+					if not b.has(key):
+						errs.append("%s: burn plan entry missing '%s'" % [id, key])
+	return errs
+
+
+static func _validate_goal(g, id: String) -> Array:
+	if typeof(g) != TYPE_DICTIONARY or not g.has("type"):
+		return ["%s: goal must be an object with a type" % id]
+	if not GOAL_FIELDS.has(g.type):
+		return ["%s: unknown goal type '%s'" % [id, g.type]]
+	var errs: Array = []
+	for field in GOAL_FIELDS[g.type]:
+		if not g.has(field):
+			errs.append("%s: goal '%s' missing '%s'" % [id, g.type, field])
+	return errs
+
+
+static func _with_level_defaults(lesson: Dictionary) -> Dictionary:
+	var l := lesson.duplicate(true)
+	var levels: Array = []
+	for lv in l.levels:
+		levels.append(LevelSim.with_defaults(lv))
+	l.levels = levels
+	return l
