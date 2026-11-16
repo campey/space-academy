@@ -1,0 +1,45 @@
+# Meerkit Space Academy
+
+Short mini-games that teach Kitten Space Agency's mechanics one at a time, in the
+style of Duolingo's chess lessons. **MEER**kit = Mobile Education, Exploration and
+Rocketry; **KIT** = Knowledge, Instruction and Training.
+
+Godot 4.4 (GDScript). Unit 1 (Orbital basics) is playable: 7 lessons, 35 levels,
+a slingshot mini-game and a burn mini-game. Design: `docs/superpowers/specs/`.
+
+| Map | Slingshot | Naming card | Burn |
+| --- | --- | --- | --- |
+| ![](docs/screenshots/map.png) | ![](docs/screenshots/slingshot.png) | ![](docs/screenshots/naming-card.png) | ![](docs/screenshots/burn.png) |
+
+## Run it
+
+1. Install Godot 4.4.x, open the project folder, press Play (main scene is `app/main.tscn`).
+2. Tests (headless): `./scripts/run_tests.sh` (needs `godot` on your PATH). Uses the
+   bundled GUT 9.4.0 in `addons/gut`.
+3. Screenshots (dev tool): `xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/screenshot.gd -- <out_dir>`
+
+Export to Android or iOS needs Godot export templates and platform tooling; this has
+**not** been tried yet (iOS needs a Mac, Xcode and an Apple developer account).
+
+## Layout
+
+```
+core/orbit/      pure two-body maths (OrbitMath)
+core/level/      level rules: LevelSim (state, burns, grading), GoalEvaluator
+core/lesson/     LessonSession (the semantic-wave sequence), LessonLibrary (load + validate)
+core/progress/   ProgressStore (stars, skin, corrupt-save recovery)
+minigames/       MiniGame base, SlingshotGame, BurnGame, shared drawing
+app/             Main, LessonMap, LessonPlayer, mascot and theme
+lessons/unit1/   lesson_01.json ... lesson_07.json (data, not code)
+branding/        name, backronym, mascot settings (swappable)
+tests/unit/      GUT tests
+tools/           dev-only screenshot tool
+```
+
+## Adding a lesson
+
+Add `lessons/unitN/lesson_XX.json`. A lesson has a `card` (the naming card) and levels
+in the order play, play, apply, apply, repack. Each level needs `goals` and a
+`reference` solution. `LessonLibrary` validates the file, and the test suite checks that
+every reference solution passes its own goals and earns 3 stars, so an unsolvable level
+fails CI. See `docs/superpowers/specs/` for the schema and goal types.

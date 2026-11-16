@@ -26,26 +26,33 @@ func _lesson_buttons(m: Node) -> Array:
 	return out
 
 
-## Play every level of lesson `index` with its reference solution.
-func _play_lesson_with_reference(m: Node, index: int) -> void:
+## Play every level of lesson `index` with its reference solution, the way a
+## player would: press whatever the main button offers. Returns cards seen.
+func _play_lesson_with_reference(m: Node, index: int) -> int:
 	m.open_lesson(index)
 	var p: LessonPlayer = m.current_player()
 	p.size = Vector2(1080, 1920)
 	await get_tree().process_frame
+	var cards := 0
 	var guard := 0
-	while not p.is_finished() and guard < 30:
+	while not p.is_summary() and guard < 40:
 		guard += 1
-		if p.current_kind() == "card":
-			p.primary_button().pressed.emit()
+		var btn := p.primary_button()
+		if btn.visible and btn.text == "Got it":
+			cards += 1
+			assert_eq(p.prompt_text(), "New word", "the naming card is actually shown")
+			btn.pressed.emit()
+		elif btn.visible:
+			btn.pressed.emit()  # Continue
 		else:
 			var game := p.current_game()
 			game.apply_reference()
 			game._process(10.0)  # let the flight animation finish
-			assert_true(p.primary_button().visible, "level should be graded")
-			p.primary_button().pressed.emit()
+			assert_true(btn.visible, "level should be graded")
 		await get_tree().process_frame
-	assert_true(p.is_finished(), "lesson should finish")
+	assert_true(p.is_summary(), "lesson reaches its summary")
 	p.primary_button().pressed.emit()
+	return cards
 
 
 func test_map_shows_seven_lessons_first_unlocked_rest_locked() -> void:
@@ -63,7 +70,8 @@ func test_every_lesson_can_be_completed_with_reference_solutions() -> void:
 	var m := _main()
 	await get_tree().process_frame
 	for i in 7:
-		await _play_lesson_with_reference(m, i)
+		var cards: int = await _play_lesson_with_reference(m, i)
+		assert_eq(cards, 1, "lesson %d shows its naming card exactly once" % (i + 1))
 		assert_eq(m.store.stars(m.lessons[i].id), 3, "lesson %d earns 3 stars" % (i + 1))
 		assert_null(m.current_player(), "back on the map")
 	for b in _lesson_buttons(m):
@@ -139,3 +147,19 @@ func test_kitten_skin_unlocks_after_finishing_everything() -> void:
 			b.pressed.emit()
 	assert_true(found, "skin button visible once all lessons are complete")
 	assert_eq(m.store.skin, "kitten")
+
+
+func test_screens_fill_the_window() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var buttons := _lesson_buttons(m)
+	assert_gt(buttons[0].size.x, m.size.x * 0.9, "lesson rows span the screen width")
+	m.open_lesson(0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var p: LessonPlayer = m.current_player()
+	assert_eq(p.size, m.size, "player fills the app")
+	var g := p.current_game()
+	assert_gt(g.size.x, m.size.x * 0.9, "mini-game area is wide")
+	assert_gt(g.size.y, m.size.y * 0.3, "mini-game area is tall")

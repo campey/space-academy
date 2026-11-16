@@ -25,7 +25,8 @@
       "reference": {
         "prograde": 800,
         "radial": 400
-      }
+      },
+      "markers": false
     },
     {
       "id": "u1l1b",
@@ -44,7 +45,8 @@
       "reference": {
         "prograde": 800,
         "radial": 400
-      }
+      },
+      "markers": false
     },
     {
       "id": "u1l1c",
@@ -63,7 +65,8 @@
       "reference": {
         "prograde": 1200,
         "radial": 300
-      }
+      },
+      "markers": false
     },
     {
       "id": "u1l1d",
@@ -82,7 +85,8 @@
       "reference": {
         "prograde": -800,
         "radial": 400
-      }
+      },
+      "markers": false
     },
     {
       "id": "u1l1e",
@@ -101,7 +105,8 @@
       "reference": {
         "prograde": 1200,
         "radial": 600
-      }
+      },
+      "markers": false
     }
   ]
 }

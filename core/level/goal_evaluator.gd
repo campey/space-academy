@@ -3,14 +3,22 @@ extends RefCounted
 ## Checks a list of goals against a level result. Every goal must pass.
 ## A result is the Dictionary produced by LevelSim.evaluate_state.
 
-const KNOWN_TYPES := [
-	"any", "apoapsis_alt_at_least", "apoapsis_alt_between", "periapsis_alt_at_least",
-	"periapsis_alt_between", "outcome_is", "eccentricity_below", "land_in_zone",
-]
+## Required fields for each goal type. The single source of truth for what a
+## goal can be: the lesson validator reads this too.
+const FIELDS := {
+	"any": [],
+	"apoapsis_alt_at_least": ["value"],
+	"apoapsis_alt_between": ["min", "max"],
+	"periapsis_alt_at_least": ["value"],
+	"periapsis_alt_between": ["min", "max"],
+	"outcome_is": ["value"],
+	"eccentricity_below": ["value"],
+	"land_in_zone": ["center_deg", "half_width_deg"],
+}
 
 
 static func is_known_type(type: String) -> bool:
-	return type in KNOWN_TYPES
+	return FIELDS.has(type)
 
 
 static func check(goals: Array, result: Dictionary) -> bool:

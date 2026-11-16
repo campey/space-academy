@@ -77,7 +77,7 @@ func test_start_radius_overrides_launch_radius() -> void:
 func test_view_radius_fits_the_planet_and_a_bound_reference_orbit() -> void:
 	var l := _level({"reference": {"prograde": 2100.0, "radial": 0.0}})
 	var vr := LevelSim.view_radius(l)
-	assert_gte(vr, 250000.0, "at least 2.5 planet radii")
+	assert_gte(vr, 200000.0, "at least 2 planet radii")
 	var el := OrbitMath.elements(4.0e11, LevelSim.start_pos(l), LevelSim.velocity_from(2100.0, 0.0))
 	assert_gte(vr, el.apoapsis, "reference apoapsis is on screen")
 

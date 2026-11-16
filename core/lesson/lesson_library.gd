@@ -5,16 +5,6 @@ extends RefCounted
 const PHASE_ORDER := ["play", "apply", "repack"]
 const PREVIEWS := ["full", "fading", "off"]
 const CONTROLS := ["slingshot", "burn"]
-const GOAL_FIELDS := {
-	"any": [],
-	"apoapsis_alt_at_least": ["value"],
-	"apoapsis_alt_between": ["min", "max"],
-	"periapsis_alt_at_least": ["value"],
-	"periapsis_alt_between": ["min", "max"],
-	"outcome_is": ["value"],
-	"eccentricity_below": ["value"],
-	"land_in_zone": ["center_deg", "half_width_deg"],
-}
 
 
 ## Returns { lessons: Array[Dictionary] (sorted, defaults applied), errors: Array[String] }.
@@ -117,10 +107,10 @@ static func _validate_level(lv: Dictionary, id: String) -> Array:
 static func _validate_goal(g, id: String) -> Array:
 	if typeof(g) != TYPE_DICTIONARY or not g.has("type"):
 		return ["%s: goal must be an object with a type" % id]
-	if not GOAL_FIELDS.has(g.type):
+	if not GoalEvaluator.is_known_type(g.type):
 		return ["%s: unknown goal type '%s'" % [id, g.type]]
 	var errs: Array = []
-	for field in GOAL_FIELDS[g.type]:
+	for field in GoalEvaluator.FIELDS[g.type]:
 		if not g.has(field):
 			errs.append("%s: goal '%s' missing '%s'" % [id, g.type, field])
 	return errs

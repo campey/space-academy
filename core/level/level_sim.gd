@@ -123,7 +123,7 @@ static func evaluate_reference(level: Dictionary) -> Dictionary:
 static func view_radius(level: Dictionary) -> float:
 	var mu: float = level.planet.mu
 	var radius: float = level.planet.radius
-	var ext := maxf(radius * 2.5, start_pos(level).length() * 1.3)
+	var ext := maxf(radius * 2.0, start_pos(level).length() * 1.4)
 	var states: Array = []
 	if level.control == "burn":
 		states.append([start_pos(level), start_velocity(level)])

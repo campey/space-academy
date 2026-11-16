@@ -12,7 +12,8 @@ var _attempts := 0
 var _game: MiniGame
 var _step_count := 0
 var _step_index := 0
-var _summary_shown := false
+enum Mode { LEVEL, LEVEL_PASSED, LEVEL_FAILED, CARD, SUMMARY }
+var _mode := Mode.LEVEL
 
 var _title: Label
 var _progress: Label
@@ -34,7 +35,7 @@ func start(lesson: Dictionary, skin_name: String) -> void:
 	_session = LessonSession.new(lesson)
 	_step_count = lesson.levels.size() + 1
 	_step_index = 0
-	_summary_shown = false
+	_mode = Mode.LEVEL
 	_title.text = "%d. %s" % [int(lesson.order), lesson.title]
 	_show_step()
 
@@ -51,6 +52,14 @@ func is_finished() -> bool:
 	return _session != null and _session.finished
 
 
+func is_summary() -> bool:
+	return _mode == Mode.SUMMARY
+
+
+func prompt_text() -> String:
+	return _prompt.text
+
+
 func current_kind() -> String:
 	return _session.current().kind
 
@@ -60,13 +69,13 @@ func status_text() -> String:
 
 
 func _build_ui() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Palette.SPACE
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 20)
 	add_child(margin)
@@ -129,7 +138,7 @@ func _show_step() -> void:
 	_status.text = ""
 	_stars_row.visible = false
 	_primary.visible = false
-	if _summary_shown:
+	if _mode == Mode.SUMMARY:
 		_show_summary()
 		return
 	_progress.text = "%d / %d" % [_step_index + 1, _step_count]
@@ -141,21 +150,23 @@ func _show_step() -> void:
 
 
 func _show_level(level: Dictionary) -> void:
+	_mode = Mode.LEVEL
 	_attempts = 0
 	_prompt.text = level.prompt
 	_hint.text = level.hint
 	_game = SlingshotGame.new() if level.control == "slingshot" else BurnGame.new()
-	_game.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_game.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage.add_child(_game)
 	_game.setup(level, _skin)
 	_game.attempt_finished.connect(_on_attempt.bind(level))
 
 
 func _show_card(card: Dictionary) -> void:
+	_mode = Mode.CARD
 	_prompt.text = "New word"
 	_hint.text = ""
 	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 24)
 	var art := CardArt.new()
@@ -190,7 +201,7 @@ func _show_summary() -> void:
 	_stars_row.visible = true
 	var art := CardArt.new()
 	art.skin = _skin
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage.add_child(art)
 	_primary.text = "Back to the map"
 	_primary.visible = true
@@ -206,31 +217,31 @@ func _on_attempt(result: Dictionary, level: Dictionary) -> void:
 		_stars_row.value = stars
 		_stars_row.visible = true
 		_primary.text = "Continue"
+		_mode = Mode.LEVEL_PASSED
 	else:
 		_status.text = GoalEvaluator.describe_failure(level.goals, result)
 		_status.add_theme_color_override("font_color", Palette.BAD)
 		_primary.text = "Try again"
+		_mode = Mode.LEVEL_FAILED
 	_primary.visible = true
 
 
 func _on_primary() -> void:
-	if _summary_shown:
-		lesson_completed.emit(_lesson.id, _session.lesson_stars())
-		return
-	if _session.finished:
-		# The last level was just passed: show the summary before leaving.
-		_summary_shown = true
-		_show_step()
-		return
-	var cur := _session.current()
-	if cur.kind == "card":
-		_session.acknowledge_card()
-		_step_index += 1
-		_show_step()
-	elif _game != null and _primary.text == "Try again":
-		_status.text = ""
-		_primary.visible = false
-		_game.reset()
-	else:
-		_step_index += 1
-		_show_step()
+	match _mode:
+		Mode.SUMMARY:
+			lesson_completed.emit(_lesson.id, _session.lesson_stars())
+		Mode.LEVEL_FAILED:
+			_status.text = ""
+			_primary.visible = false
+			_mode = Mode.LEVEL
+			_game.reset()
+		Mode.LEVEL_PASSED:
+			# The session already advanced when the level was passed: show what is next.
+			_step_index += 1
+			if _session.finished:
+				_mode = Mode.SUMMARY
+			_show_step()
+		Mode.CARD:
+			_session.acknowledge_card()
+			_step_index += 1
+			_show_step()

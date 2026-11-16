@@ -67,11 +67,14 @@ static func apsis_markers(ci: CanvasItem, view: WorldView, level: Dictionary, po
 	var font := ThemeDB.fallback_font
 	var pe: Vector2 = view.to_screen(el.periapsis_dir * el.periapsis)
 	var ap: Vector2 = view.to_screen(-el.periapsis_dir * el.apoapsis)
-	ci.draw_circle(pe, 8.0, Palette.ACCENT)
 	ci.draw_circle(ap, 8.0, Palette.ACCENT)
 	if labelled:
-		ci.draw_string(font, pe + Vector2(12, -12), "Pe", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.ACCENT)
 		ci.draw_string(font, ap + Vector2(12, -12), "Ap", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.ACCENT)
+	# A periapsis inside the planet is not a place the meerkat can reach.
+	if el.periapsis >= level.planet.radius:
+		ci.draw_circle(pe, 8.0, Palette.ACCENT)
+		if labelled:
+			ci.draw_string(font, pe + Vector2(12, -12), "Pe", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.ACCENT)
 
 
 static func text(ci: CanvasItem, at: Vector2, s: String, size: int = 28, color: Color = Palette.TEXT) -> void:

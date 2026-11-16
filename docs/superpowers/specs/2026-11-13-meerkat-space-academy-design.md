@@ -156,3 +156,51 @@ beyond minimal effects.
 - Current stable Godot 4 release and its Android/iOS export requirements.
 - GUT version compatible with that release.
 - Touch-input behaviour of the slingshot on small screens (tested on device).
+
+## 11. Implementation notes (what building Unit 1 taught us)
+
+Written after the first build, for review. The code is the source of truth where it
+differs from the text above.
+
+**Versions verified:** Godot 4.4.1 and GUT 9.4.0 run the suite headless (77 tests).
+Android/iOS export has not been attempted.
+
+**Design changes made while building**
+
+- **Burn levels need eccentric orbits and time warp.** In a nearly round orbit, burning
+  10 s early or late barely changes the result (eccentricity under 0.01), so Lesson 6
+  would not have taught "burn at the apsis". The circularise levels now start 25–60 s
+  before the apsis on orbits with eccentricity of about 0.3, where a 20 s timing error
+  roughly quintuples the result. The burn game has a x1/x4/x10 warp (forced to x1 while
+  burning).
+- **Slingshot windows are wide.** At 300 px of pull for 3,000 m/s, a pixel is about
+  10 m/s, so slingshot goals have windows of 100 m/s or more. Fine-tuning belongs to
+  the burn lessons.
+- **`start.radius`** lets a burn level begin away from the launch radius.
+  **`markers`** hides apsis markers (Lesson 1 is only about gravity). A periapsis inside
+  the planet is never drawn.
+- **Landing angle is computed only for levels with a `land_in_zone` goal**, because it
+  needs a numerical flight; everything else is graded analytically.
+- **Goal types live in one place** (`GoalEvaluator.FIELDS`); the validator reads it.
+- **Lesson stars** are the floor of the average level stars, at least 1 once finished.
+
+**Bugs the tests and screenshots caught (all fixed, each with a regression test)**
+
+- The naming card was never shown: the player read the session's *current* step after
+  it had already advanced. Found by the flow test once it asserted the card appears.
+- Finishing the last level skipped the summary screen.
+- Every screen laid out at zero size because `set_anchors_preset` does not resize
+  (`set_anchors_and_offsets_preset` does). Headless tests cannot see this; a rendered
+  screenshot did, and a size assertion now guards it.
+- Float drift in the burn loop made it run one step too many (1 m/s of extra thrust).
+
+**Still open**
+
+- Feel and touch have only been checked with scripted input and screenshots, **never on
+  a real phone**. Pull sensitivity, flight animation speed and button sizes need a
+  real-device pass.
+- The lesson prompts and cards are first drafts. They have not been checked for
+  accuracy against KSA's own terms and numbers.
+- No sound, no haptics, no hearts or streaks (out of scope for v1, as planned).
+- Mascot art is code-drawn placeholder art.
+- No CI workflow yet; `scripts/run_tests.sh` is the entry point for one.
