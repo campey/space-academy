@@ -1,0 +1,40 @@
+class_name StoneButton
+extends Button
+## One lesson on the path: a round stepping stone.
+
+const SIZE := 150.0
+
+var lesson_index := 0
+var state := "locked"  # locked, open or done
+
+
+func setup(index: int, number: int, lesson_state: String) -> void:
+	lesson_index = index
+	state = lesson_state
+	text = str(number)
+	custom_minimum_size = Vector2(SIZE, SIZE)
+	size = Vector2(SIZE, SIZE)
+	disabled = state == "locked"
+	focus_mode = Control.FOCUS_NONE
+	add_theme_font_size_override("font_size", 60)
+	var fill := Color("1b2247")
+	var edge := Color(1, 1, 1, 0.12)
+	match state:
+		"open":
+			fill = Color("3b6ea5")
+			edge = Palette.PLANET_EDGE
+		"done":
+			fill = Color("2f9e6b")
+			edge = Color("9af0c4")
+	for style in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = fill.lightened(0.15) if style == "pressed" else fill
+		sb.set_corner_radius_all(int(SIZE / 2.0))
+		sb.set_border_width_all(6)
+		sb.border_color = edge
+		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb.shadow_size = 12
+		sb.shadow_offset = Vector2(0, 8)
+		add_theme_stylebox_override(style, sb)
+	add_theme_color_override("font_color", Palette.TEXT)
+	add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))

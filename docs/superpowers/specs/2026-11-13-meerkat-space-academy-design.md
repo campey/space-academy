@@ -199,6 +199,8 @@ Android/iOS export has not been attempted.
 
 - **Each lesson opens with a mission briefing and closes with a recap** ("what we learned"), added after play-testing. The briefing sets up the challenge without giving away the answer, so play-first-then-name still holds; the recap spells out the terms and a number or two. Both are required in lesson data and validated.
 
+- **The module screen is a galaxy path**: lessons are stepping stones winding down a scrollable path over a deep-space backdrop (three star layers plus floating planets, a comet, a satellite and so on). Tilting the phone shifts the layers by depth behind the fixed stones. Tap a stone to preview a lesson, then Start. The Android back button leaves a lesson for the map, and each lesson ends with Next lesson or Back to the map. **Tilt is untested on a real device**: it reads `Input.get_gravity()` relative to how the phone is held, so the direction may need flipping.
+
 **Still open**
 
 - Feel and touch have only been checked with scripted input and screenshots, **never on

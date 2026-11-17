@@ -18,12 +18,9 @@ func _main() -> Node:
 	return m
 
 
+## The lesson stones on the path, in lesson order.
 func _lesson_buttons(m: Node) -> Array:
-	var out: Array = []
-	for b in m.find_children("*", "Button", true, false):
-		if b.custom_minimum_size.y == 150.0:
-			out.append(b)
-	return out
+	return m.find_children("*", "StoneButton", true, false)
 
 
 const CARD_PROMPTS := ["Mission briefing", "New word", "What we learned"]
@@ -54,7 +51,7 @@ func _play_lesson_with_reference(m: Node, index: int) -> Array:
 			assert_true(btn.visible, "level should be graded")
 		await get_tree().process_frame
 	assert_true(p.is_summary(), "lesson reaches its summary")
-	p.primary_button().pressed.emit()
+	p.leave_button().pressed.emit()
 	return cards
 
 
@@ -164,7 +161,8 @@ func test_screens_fill_the_window() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var buttons := _lesson_buttons(m)
-	assert_gt(buttons[0].size.x, m.size.x * 0.9, "lesson rows span the screen width")
+	var path: Control = m.find_children("*", "LessonPath", true, false)[0]
+	assert_gt(path.size.x, m.size.x * 0.9, "the path spans the screen width")
 	m.open_lesson(0)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -200,3 +198,95 @@ func test_the_recap_comes_after_the_last_level_and_before_the_stars() -> void:
 	p.primary_button().pressed.emit()
 	assert_true(p.is_summary())
 	assert_eq(p.prompt_text(), "Lesson complete!")
+
+
+# ---- The galaxy path map and the ways out ------------------------------------
+
+func test_tapping_a_stone_previews_the_lesson_before_starting_it() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	var stones := _lesson_buttons(m)
+	stones[0].pressed.emit()
+	await get_tree().process_frame
+	assert_null(m.current_player(), "a tap only previews")
+	var start: Button = null
+	for b in m.find_children("*", "Button", true, false):
+		if b.text == "Start":
+			start = b
+	assert_not_null(start, "the preview offers Start")
+	start.pressed.emit()
+	assert_not_null(m.current_player())
+	assert_string_contains(m.current_player().title_text(), "Yeet")
+
+func test_locked_stones_cannot_be_opened() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	var stones := _lesson_buttons(m)
+	assert_true(stones[3].disabled)
+	assert_false(stones[0].disabled)
+
+func test_the_next_lesson_to_do_is_marked() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	assert_eq(m.find_children("*", "LessonPath", true, false)[0].current_index, 0)
+	m.store.record(m.lessons[0].id, 2)
+	m.show_map()
+	await get_tree().process_frame
+	assert_eq(m.find_children("*", "LessonPath", true, false)[0].current_index, 1)
+
+func test_android_back_leaves_a_lesson_for_the_map() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	m.open_lesson(0)
+	assert_not_null(m.current_player())
+	assert_true(m.handle_back(), "back is used up leaving the lesson")
+	assert_null(m.current_player())
+	assert_false(m.handle_back(), "back on the map is left to quit the app")
+
+func test_finishing_a_lesson_offers_the_next_one() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	m.open_lesson(0)
+	var p: LessonPlayer = m.current_player()
+	p.size = Vector2(1080, 1920)
+	await get_tree().process_frame
+	var guard := 0
+	while not p.is_summary() and guard < 60:
+		guard += 1
+		var btn := p.primary_button()
+		if btn.visible:
+			btn.pressed.emit()
+		else:
+			p.current_game().apply_reference()
+			p.current_game()._process(10.0)
+		await get_tree().process_frame
+	assert_eq(p.primary_button().text, "Next lesson")
+	assert_eq(p.leave_button().text, "Back to the map")
+	p.primary_button().pressed.emit()
+	await get_tree().process_frame
+	var next: LessonPlayer = m.current_player()
+	assert_not_null(next)
+	assert_string_contains(next.title_text(), "Higher")
+	assert_eq(m.store.stars(m.lessons[0].id), 3, "the first lesson was saved on the way")
+
+func test_the_last_lesson_only_offers_the_map() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	for i in 6:
+		m.store.record(m.lessons[i].id, 1)
+	m.open_lesson(6)
+	var p: LessonPlayer = m.current_player()
+	p.size = Vector2(1080, 1920)
+	await get_tree().process_frame
+	var guard := 0
+	while not p.is_summary() and guard < 60:
+		guard += 1
+		var btn := p.primary_button()
+		if btn.visible:
+			btn.pressed.emit()
+		else:
+			p.current_game().apply_reference()
+			p.current_game()._process(10.0)
+		await get_tree().process_frame
+	assert_eq(p.primary_button().text, "Back to the map")
+	assert_eq(p.leave_button(), p.primary_button())

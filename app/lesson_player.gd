@@ -3,7 +3,7 @@ extends Control
 ## Runs one lesson: play levels, the naming card, apply levels, the repack level.
 
 signal closed
-signal lesson_completed(lesson_id: String, stars: int)
+signal lesson_completed(lesson_id: String, stars: int, go_next: bool)
 
 var _lesson: Dictionary = {}
 var _skin := "meerkat"
@@ -23,13 +23,17 @@ var _stage: Control
 var _status: Label
 var _primary: Button
 var _stars_row: StarRow
+var _secondary: Button
+var _has_next := false
+var _go_next_on_primary := false
 
 
 func _ready() -> void:
 	_build_ui()
 
 
-func start(lesson: Dictionary, skin_name: String) -> void:
+func start(lesson: Dictionary, skin_name: String, has_next: bool = false) -> void:
+	_has_next = has_next
 	_lesson = lesson
 	_skin = skin_name
 	_session = LessonSession.new(lesson)
@@ -46,6 +50,15 @@ func current_game() -> MiniGame:
 
 func primary_button() -> Button:
 	return _primary
+
+
+func title_text() -> String:
+	return _title.text
+
+
+## Whichever button on the summary screen goes back to the map.
+func leave_button() -> Button:
+	return _secondary if _secondary.visible else _primary
 
 
 func is_finished() -> bool:
@@ -124,6 +137,12 @@ func _build_ui() -> void:
 	_primary.add_theme_font_size_override("font_size", 40)
 	_primary.pressed.connect(_on_primary)
 	col.add_child(_primary)
+	_secondary = Button.new()
+	_secondary.custom_minimum_size = Vector2(0, 90)
+	_secondary.visible = false
+	_secondary.add_theme_font_size_override("font_size", 34)
+	_secondary.pressed.connect(func(): lesson_completed.emit(_lesson.id, _session.lesson_stars(), false))
+	col.add_child(_secondary)
 
 
 func _clear_stage() -> void:
@@ -138,6 +157,8 @@ func _show_step() -> void:
 	_status.text = ""
 	_stars_row.visible = false
 	_primary.visible = false
+	_secondary.visible = false
+	_go_next_on_primary = false
 	if _mode == Mode.SUMMARY:
 		_show_summary()
 		return
@@ -248,7 +269,13 @@ func _show_summary() -> void:
 	art.skin = _skin
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage.add_child(art)
-	_primary.text = "Back to the map"
+	if _has_next:
+		_primary.text = "Next lesson"
+		_go_next_on_primary = true
+		_secondary.text = "Back to the map"
+		_secondary.visible = true
+	else:
+		_primary.text = "Back to the map"
 	_primary.visible = true
 
 
@@ -274,7 +301,7 @@ func _on_attempt(result: Dictionary, level: Dictionary) -> void:
 func _on_primary() -> void:
 	match _mode:
 		Mode.SUMMARY:
-			lesson_completed.emit(_lesson.id, _session.lesson_stars())
+			lesson_completed.emit(_lesson.id, _session.lesson_stars(), _go_next_on_primary)
 		Mode.LEVEL_FAILED:
 			_status.text = ""
 			_primary.visible = false

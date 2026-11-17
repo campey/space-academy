@@ -11,6 +11,7 @@ var store: ProgressStore
 var store_path := "user://progress.json"
 var _map: LessonMap
 var _player: LessonPlayer
+var _open_index := -1
 
 
 func _ready() -> void:
@@ -35,9 +36,10 @@ func show_map() -> void:
 
 func open_lesson(index: int) -> void:
 	_free_screens()
+	_open_index = index
 	_player = LessonPlayer.new()
 	add_child(_player)
-	_player.start(lessons[index], store.skin)
+	_player.start(lessons[index], store.skin, index + 1 < lessons.size())
 	_player.closed.connect(show_map)
 	_player.lesson_completed.connect(_on_lesson_completed)
 
@@ -46,10 +48,28 @@ func current_player() -> LessonPlayer:
 	return _player
 
 
-func _on_lesson_completed(lesson_id: String, stars: int) -> void:
+func _on_lesson_completed(lesson_id: String, stars: int, go_next: bool) -> void:
 	store.record(lesson_id, stars)
 	store.save()
-	show_map()
+	var next := _open_index + 1
+	if go_next and next < lessons.size():
+		open_lesson(next)
+	else:
+		show_map()
+
+
+## The Android back button: leave a lesson for the map. Returns false when
+## there is nothing to go back to, so the caller can quit the app.
+func handle_back() -> bool:
+	if _player != null and is_instance_valid(_player):
+		show_map()
+		return true
+	return false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not handle_back():
+		get_tree().quit()
 
 
 func _toggle_skin() -> void:
@@ -59,6 +79,7 @@ func _toggle_skin() -> void:
 
 
 func _free_screens() -> void:
+	_open_index = -1 if _player == null else _open_index
 	for n in [_map, _player]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
