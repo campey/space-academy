@@ -113,4 +113,4 @@ func _draw() -> void:
 	# The meerkat waits on the side with the most room, bobbing.
 	var side := -1.0 if c.x > size.x * 0.5 else 1.0
 	var bob := sin(_time * 2.4) * 6.0
-	Mascot.draw_at(self, c + Vector2(side * 135.0, -20.0 + bob), 34.0, _skin)
+	Mascot.draw_at(self, c + Vector2(side * 165.0, -10.0 + bob), 44.0, _skin, "wave", _time)

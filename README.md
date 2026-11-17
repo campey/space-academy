@@ -44,6 +44,15 @@ tests/unit/      GUT tests
 tools/           dev-only screenshot tool
 ```
 
+## Art
+
+The meerkit sprites live in `art/meerkit/` (idle, move, action, jump, hit rows; 300x284 px
+frames). `core/meerkit_anims.gd` says which frames make each animation, and `app/mascot.gd`
+draws them. To regenerate the frames from a new sheet: `python tools/slice_sprites.py
+<sheet.jpg>` (needs pillow, numpy, scipy). The cover is the boot splash
+(`art/cover.png`); the app icon is `icon.png` plus the Android adaptive layers in `art/`.
+The unlockable kitten skin still uses drawn art, not sprites.
+
 ## Adding a lesson
 
 Add `lessons/unitN/lesson_XX.json`. A lesson has an `intro` (mission briefing: title and

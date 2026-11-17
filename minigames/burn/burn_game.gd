@@ -182,8 +182,18 @@ func _physics_process(delta: float) -> void:
 		guard += 1
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tick_anim(delta, _desired_anim())
 	queue_redraw()
+
+
+## Jetpack sparks while burning, a celebration after a pass, dazed after a miss.
+func _desired_anim() -> String:
+	if _locked:
+		if history.entries.is_empty() or not history.entries.back().passed:
+			return "hit"
+		return "jump" if _orbiting else "wave"
+	return "move" if _thrust != 0 else "idle"
 
 
 func _draw() -> void:
@@ -209,10 +219,10 @@ func _draw() -> void:
 	var dir := _vel.normalized()
 	if _thrust != 0:
 		var back := -dir * float(_thrust)
-		draw_colored_polygon(PackedVector2Array([at + back * 26.0 + back.orthogonal() * 12.0, at + back * 26.0 - back.orthogonal() * 12.0, at + back * 74.0]), Palette.ACCENT)
-	Mascot.draw_at(self, at, 30.0, skin)
-	draw_line(at + dir * 54.0, at + dir * 92.0, Palette.GOOD, 4.0, true)
-	SceneDraw.text(self, at + dir * 98.0, "PRO", 22, Palette.GOOD)
+		draw_colored_polygon(PackedVector2Array([at + back * 78.0 + back.orthogonal() * 12.0, at + back * 78.0 - back.orthogonal() * 12.0, at + back * 128.0]), Palette.ACCENT)
+	Mascot.draw_at(self, at, 42.0, skin, _anim, _anim_t)
+	draw_line(at + dir * 90.0, at + dir * 128.0, Palette.GOOD, 4.0, true)
+	SceneDraw.text(self, at + dir * 134.0, "PRO", 22, Palette.GOOD)
 	var el := OrbitMath.elements(mu, _pos, _vel)
 	SceneDraw.text(self, Vector2(24, 44), "T+ %d s    Speed %s" % [roundi(_time), Units.speed_text(_vel.length())], 30)
 	if level.preview != "off":

@@ -5,7 +5,11 @@ config_version=5
 
 config/name="Meerkit Space Academy"
 run/main_scene="res://app/main.tscn"
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.126, 0.11, 0.391, 1)
+boot_splash/image="res://art/cover.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.4", "GL Compatibility")
 

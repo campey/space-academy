@@ -7,6 +7,8 @@ signal attempt_finished(result: Dictionary)
 
 var level: Dictionary = {}
 var skin := "meerkat"
+var _anim := "idle"
+var _anim_t := 0.0
 
 
 func setup(lv: Dictionary, skin_name: String) -> void:
@@ -27,3 +29,11 @@ func apply_reference() -> void:
 
 func _on_setup() -> void:
 	pass
+
+
+## Advance the mascot animation; switching animations restarts it.
+func _tick_anim(delta: float, wanted: String) -> void:
+	if wanted != _anim:
+		_anim = wanted
+		_anim_t = 0.0
+	_anim_t += delta

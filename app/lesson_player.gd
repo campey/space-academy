@@ -190,6 +190,7 @@ func _show_card(step: Dictionary) -> void:
 	var big := ""
 	var body := ""
 	var points: Array = []
+	var anim := "idle"
 	match step.kind:
 		"intro":
 			_prompt.text = "Mission briefing"
@@ -201,18 +202,21 @@ func _show_card(step: Dictionary) -> void:
 			big = step.recap.title
 			points = step.recap.points
 			_primary.text = "Finish"
+			anim = "wave"
 		_:
 			_prompt.text = "New word"
 			big = step.card.term
 			body = step.card.body
 			_primary.text = "Got it"
+			anim = "action"
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 24)
 	var art := CardArt.new()
 	art.skin = _skin
-	art.custom_minimum_size = Vector2(0, 220 if not points.is_empty() else 260)
+	art.anim = anim
+	art.custom_minimum_size = Vector2(0, 340 if not points.is_empty() else 440)
 	box.add_child(art)
 	var term := Label.new()
 	term.text = big
@@ -267,6 +271,7 @@ func _show_summary() -> void:
 	_stars_row.visible = true
 	var art := CardArt.new()
 	art.skin = _skin
+	art.anim = "jump"
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage.add_child(art)
 	if _has_next:

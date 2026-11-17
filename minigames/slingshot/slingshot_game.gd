@@ -124,7 +124,21 @@ func _process(delta: float) -> void:
 			attempt_finished.emit(_result)
 	elif _state == State.DONE and _orbiting:
 		_flight_t = fposmod(_flight_t + delta / FLIGHT_SECONDS, 1.0)
+	_tick_anim(delta, _desired_anim())
 	queue_redraw()
+
+
+## What the meerkit is doing: waiting, whooping through the air, celebrating a
+## pass (jumping if it is in orbit) or dazed after a miss.
+func _desired_anim() -> String:
+	match _state:
+		State.FLYING:
+			return "jump"
+		State.DONE:
+			if history.entries.is_empty() or not history.entries.back().passed:
+				return "hit"
+			return "jump" if _orbiting else "wave"
+	return "idle"
 
 
 func _view() -> WorldView:
@@ -146,16 +160,16 @@ func _draw() -> void:
 	var mu: float = level.planet.mu
 	var radius: float = level.planet.radius
 	var labelled: bool = level.phase != "play"
-	var ms := 34.0
+	var ms := 46.0
 	# Standing on the surface, not sunk into it, while aiming.
 	var alt_px := (LevelSim.start_pos(level).length() - radius) * view.scale
-	var lift := Vector2(0.0, -maxf(0.0, ms * 0.95 - alt_px))
+	var lift := Vector2(0.0, -maxf(0.0, ms * 1.5 - alt_px))
 	for e in visible_trails():
 		var c := Palette.GOOD if e.passed else Palette.BAD
 		SceneDraw.path(self, view, e.path, Color(c, 0.3), 2.0)
 	match _state:
 		State.IDLE:
-			Mascot.draw_at(self, origin + lift, ms, skin)
+			Mascot.draw_at(self, origin + lift, ms, skin, _anim, _anim_t)
 			SceneDraw.text(self, Vector2(24, 48), "Pull back anywhere, then let go.", 30, Palette.MUTED)
 		State.DRAGGING:
 			var vel := pull_to_velocity(_pull)
@@ -170,12 +184,12 @@ func _draw() -> void:
 			var at := origin + lift + _pull
 			draw_line(origin + lift + Vector2(-26, 8), at, Palette.ACCENT, 5.0, true)
 			draw_line(origin + lift + Vector2(26, 8), at, Palette.ACCENT, 5.0, true)
-			Mascot.draw_at(self, at, ms, skin)
+			Mascot.draw_at(self, at, ms, skin, _anim, _anim_t)
 			_draw_angle_gauge(origin, vel)
 			SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %s" % [roundi(LevelSim.launch_angle_deg(vel)), Units.speed_text(vel.length())], 32)
 		State.FLYING, State.DONE:
 			SceneDraw.path(self, view, _flight, Color(1, 1, 1, 0.45), 2.0, 1.0 if _orbiting else _flight_t)
-			Mascot.draw_at(self, view.to_screen(meerkat_position()), ms, skin)
+			Mascot.draw_at(self, view.to_screen(meerkat_position()), ms, skin, _anim, _anim_t)
 	SceneDraw.history_panel(self, history, 100.0)
 
 
