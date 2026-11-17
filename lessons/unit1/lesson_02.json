@@ -107,5 +107,17 @@
       },
       "launch_radius": 100200.0
     }
-  ]
+  ],
+  "intro": {
+    "title": "Mission: how high can it go?",
+    "body": "This time you throw straight up and aim for a height, measured from the ground. A harder throw goes higher, but by how much? Find out."
+  },
+  "recap": {
+    "title": "Reaching higher",
+    "points": [
+      "The highest point of a flight is called the apoapsis.",
+      "Throwing harder raises the apoapsis, and it climbs fast: far more than double the height for double the speed.",
+      "Heights here are measured from the ground, so a 100 km apoapsis means 100 km above the surface."
+    ]
+  }
 }

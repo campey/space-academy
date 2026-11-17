@@ -36,7 +36,7 @@ static func load_all(dir_path: String) -> Dictionary:
 
 static func validate(lesson: Dictionary) -> Array:
 	var errs: Array = []
-	for key in ["id", "order", "title", "card", "levels"]:
+	for key in ["id", "order", "title", "card", "intro", "recap", "levels"]:
 		if not lesson.has(key):
 			errs.append("lesson missing '%s'" % key)
 	if not errs.is_empty():
@@ -46,6 +46,15 @@ static func validate(lesson: Dictionary) -> Array:
 	for key in ["term", "title", "body"]:
 		if not lesson.card.has(key):
 			errs.append("card missing '%s'" % key)
+	if typeof(lesson.intro) != TYPE_DICTIONARY or not (lesson.intro.has("title") and lesson.intro.has("body")):
+		errs.append("intro needs a title and a body")
+	if typeof(lesson.recap) != TYPE_DICTIONARY or not lesson.recap.has("title") or typeof(lesson.recap.get("points")) != TYPE_ARRAY or lesson.recap.points.is_empty():
+		errs.append("recap needs a title and a non-empty list of points")
+	else:
+		for pt in lesson.recap.points:
+			if typeof(pt) != TYPE_STRING:
+				errs.append("recap points must be text")
+				break
 	if typeof(lesson.levels) != TYPE_ARRAY or lesson.levels.is_empty():
 		errs.append("levels must be a non-empty array")
 		return errs

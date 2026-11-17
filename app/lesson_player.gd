@@ -33,7 +33,7 @@ func start(lesson: Dictionary, skin_name: String) -> void:
 	_lesson = lesson
 	_skin = skin_name
 	_session = LessonSession.new(lesson)
-	_step_count = lesson.levels.size() + 1
+	_step_count = _session.step_count()
 	_step_index = 0
 	_mode = Mode.LEVEL
 	_title.text = "%d. %s" % [int(lesson.order), lesson.title]
@@ -143,10 +143,10 @@ func _show_step() -> void:
 		return
 	_progress.text = "%d / %d" % [_step_index + 1, _step_count]
 	var cur := _session.current()
-	if cur.kind == "card":
-		_show_card(cur.card)
-	else:
+	if cur.kind == "level":
 		_show_level(cur)
+	else:
+		_show_card(cur)
 
 
 func _show_level(level: Dictionary) -> void:
@@ -161,33 +161,78 @@ func _show_level(level: Dictionary) -> void:
 	_game.attempt_finished.connect(_on_attempt.bind(level))
 
 
-func _show_card(card: Dictionary) -> void:
+## The briefing, the naming card and the recap share one layout.
+func _show_card(step: Dictionary) -> void:
 	_mode = Mode.CARD
-	_prompt.text = "New word"
 	_hint.text = ""
+	var heading := ""
+	var big := ""
+	var body := ""
+	var points: Array = []
+	match step.kind:
+		"intro":
+			_prompt.text = "Mission briefing"
+			big = step.intro.title
+			body = step.intro.body
+			_primary.text = "Let's go"
+		"recap":
+			_prompt.text = "What we learned"
+			big = step.recap.title
+			points = step.recap.points
+			_primary.text = "Finish"
+		_:
+			_prompt.text = "New word"
+			big = step.card.term
+			body = step.card.body
+			_primary.text = "Got it"
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 24)
 	var art := CardArt.new()
 	art.skin = _skin
-	art.custom_minimum_size = Vector2(0, 260)
+	art.custom_minimum_size = Vector2(0, 220 if not points.is_empty() else 260)
 	box.add_child(art)
 	var term := Label.new()
-	term.text = card.term
+	term.text = big
+	term.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	term.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	term.add_theme_font_size_override("font_size", 76)
+	term.add_theme_font_size_override("font_size", 76 if step.kind == "card" else 52)
 	term.add_theme_color_override("font_color", Palette.ACCENT)
 	box.add_child(term)
-	var body := Label.new()
-	body.text = card.body
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_theme_font_size_override("font_size", 36)
-	box.add_child(body)
+	if body != "":
+		var label := Label.new()
+		label.text = body
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 36)
+		box.add_child(label)
+	for pt in points:
+		box.add_child(_bullet(pt))
 	_stage.add_child(box)
-	_primary.text = "Got it"
 	_primary.visible = true
+
+
+func _bullet(text: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var dot := ColorRect.new()
+	dot.color = Palette.GOOD
+	dot.custom_minimum_size = Vector2(14, 14)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var pad := Control.new()
+	pad.custom_minimum_size = Vector2(0, 12)
+	var dot_col := VBoxContainer.new()
+	dot_col.add_child(pad)
+	dot_col.add_child(dot)
+	row.add_child(dot_col)
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.add_theme_font_size_override("font_size", 34)
+	row.add_child(label)
+	return row
 
 
 func _show_summary() -> void:
@@ -244,4 +289,6 @@ func _on_primary() -> void:
 		Mode.CARD:
 			_session.acknowledge_card()
 			_step_index += 1
+			if _session.finished:
+				_mode = Mode.SUMMARY
 			_show_step()

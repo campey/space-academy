@@ -1,7 +1,8 @@
 class_name LessonSession
 extends RefCounted
 ## Walks one lesson through its semantic wave:
-## play levels -> naming card -> apply levels -> repack level.
+## mission briefing -> play levels -> naming card -> apply levels -> repack level
+## -> recap. The briefing and recap are optional in the data.
 
 var finished := false
 var _steps: Array = []
@@ -17,9 +18,13 @@ func _init(lesson: Dictionary) -> void:
 			plays.append({"kind": "level"}.merged(lv))
 		else:
 			rest.append({"kind": "level"}.merged(lv))
+	if lesson.has("intro"):
+		_steps.append({"kind": "intro", "intro": lesson.intro})
 	_steps.append_array(plays)
 	_steps.append({"kind": "card", "card": lesson.card})
 	_steps.append_array(rest)
+	if lesson.has("recap"):
+		_steps.append({"kind": "recap", "recap": lesson.recap})
 
 
 func current() -> Dictionary:
@@ -33,9 +38,14 @@ func submit_level(passed: bool, stars_earned: int) -> void:
 	_advance()
 
 
+## Move past a briefing, naming card or recap.
 func acknowledge_card() -> void:
-	if not finished and current().kind == "card":
+	if not finished and current().kind != "level":
 		_advance()
+
+
+func step_count() -> int:
+	return _steps.size()
 
 
 ## Floor of the average level stars, at least 1 once finished; 0 before then.

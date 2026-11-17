@@ -120,5 +120,17 @@
         "radial": 0
       }
     }
-  ]
+  ],
+  "intro": {
+    "title": "Mission: stretch the orbit",
+    "body": "Throw a little faster than before and watch the path turn from a circle into an egg shape. You will aim for how high the far side reaches."
+  },
+  "recap": {
+    "title": "Low point, high point",
+    "points": [
+      "An orbit has a lowest point, the periapsis, and a highest point, the apoapsis.",
+      "Throwing faster from the same spot raises the apoapsis while the periapsis stays where you launched.",
+      "A stretched orbit is an ellipse. A perfect circle is the special case with no stretch."
+    ]
+  }
 }

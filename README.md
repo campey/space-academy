@@ -46,8 +46,10 @@ tools/           dev-only screenshot tool
 
 ## Adding a lesson
 
-Add `lessons/unitN/lesson_XX.json`. A lesson has a `card` (the naming card) and levels
-in the order play, play, apply, apply, repack. Each level needs `goals` and a
+Add `lessons/unitN/lesson_XX.json`. A lesson has an `intro` (mission briefing: title and
+body), a `card` (the naming card), a `recap` (title and a list of points) and levels in
+the order play, play, apply, apply, repack. The player sees: briefing, play levels,
+naming card, apply levels, repack level, recap, then the star screen. Each level needs `goals` and a
 `reference` solution. `LessonLibrary` validates the file, and the test suite checks that
 every reference solution passes its own goals and earns 3 stars, so an unsolvable level
 fails CI. See `docs/superpowers/specs/` for the schema and goal types.

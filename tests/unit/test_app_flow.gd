@@ -26,21 +26,24 @@ func _lesson_buttons(m: Node) -> Array:
 	return out
 
 
+const CARD_PROMPTS := ["Mission briefing", "New word", "What we learned"]
+
+
 ## Play every level of lesson `index` with its reference solution, the way a
-## player would: press whatever the main button offers. Returns cards seen.
-func _play_lesson_with_reference(m: Node, index: int) -> int:
+## player would: press whatever the main button offers. Returns the card
+## screens seen, in order.
+func _play_lesson_with_reference(m: Node, index: int) -> Array:
 	m.open_lesson(index)
 	var p: LessonPlayer = m.current_player()
 	p.size = Vector2(1080, 1920)
 	await get_tree().process_frame
-	var cards := 0
+	var cards: Array = []
 	var guard := 0
-	while not p.is_summary() and guard < 40:
+	while not p.is_summary() and guard < 50:
 		guard += 1
 		var btn := p.primary_button()
-		if btn.visible and btn.text == "Got it":
-			cards += 1
-			assert_eq(p.prompt_text(), "New word", "the naming card is actually shown")
+		if btn.visible and p.prompt_text() in CARD_PROMPTS:
+			cards.append(p.prompt_text())
 			btn.pressed.emit()
 		elif btn.visible:
 			btn.pressed.emit()  # Continue
@@ -53,6 +56,12 @@ func _play_lesson_with_reference(m: Node, index: int) -> int:
 	assert_true(p.is_summary(), "lesson reaches its summary")
 	p.primary_button().pressed.emit()
 	return cards
+
+
+## Press past the mission briefing so the first level is showing.
+func _start_first_level(p: LessonPlayer) -> void:
+	assert_eq(p.prompt_text(), "Mission briefing")
+	p.primary_button().pressed.emit()
 
 
 func test_map_shows_seven_lessons_first_unlocked_rest_locked() -> void:
@@ -70,8 +79,8 @@ func test_every_lesson_can_be_completed_with_reference_solutions() -> void:
 	var m := _main()
 	await get_tree().process_frame
 	for i in 7:
-		var cards: int = await _play_lesson_with_reference(m, i)
-		assert_eq(cards, 1, "lesson %d shows its naming card exactly once" % (i + 1))
+		var cards: Array = await _play_lesson_with_reference(m, i)
+		assert_eq(cards, ["Mission briefing", "New word", "What we learned"], "lesson %d cards, in order" % (i + 1))
 		assert_eq(m.store.stars(m.lessons[i].id), 3, "lesson %d earns 3 stars" % (i + 1))
 		assert_null(m.current_player(), "back on the map")
 	for b in _lesson_buttons(m):
@@ -105,6 +114,7 @@ func test_failed_attempt_explains_and_retry_costs_a_star() -> void:
 	var p: LessonPlayer = m.current_player()
 	p.size = Vector2(1080, 1920)
 	await get_tree().process_frame
+	_start_first_level(p)
 	# Level 1 of lesson 2 is "any": pass it with the reference.
 	p.current_game().apply_reference()
 	p.current_game()._process(10.0)
@@ -160,6 +170,33 @@ func test_screens_fill_the_window() -> void:
 	await get_tree().process_frame
 	var p: LessonPlayer = m.current_player()
 	assert_eq(p.size, m.size, "player fills the app")
+	_start_first_level(p)
+	await get_tree().process_frame
 	var g := p.current_game()
 	assert_gt(g.size.x, m.size.x * 0.9, "mini-game area is wide")
 	assert_gt(g.size.y, m.size.y * 0.3, "mini-game area is tall")
+
+
+func test_the_recap_comes_after_the_last_level_and_before_the_stars() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	m.open_lesson(0)
+	var p: LessonPlayer = m.current_player()
+	p.size = Vector2(1080, 1920)
+	await get_tree().process_frame
+	var guard := 0
+	while is_instance_valid(p) and not p.is_summary() and p.prompt_text() != "What we learned" and guard < 50:
+		guard += 1
+		var btn := p.primary_button()
+		if btn.visible:
+			btn.pressed.emit()
+		else:
+			p.current_game().apply_reference()
+			p.current_game()._process(10.0)
+		await get_tree().process_frame
+	assert_true(is_instance_valid(p) and not p.is_summary(), "the recap screen is reached before the summary")
+	assert_eq(p.prompt_text(), "What we learned")
+	assert_eq(p.primary_button().text, "Finish")
+	p.primary_button().pressed.emit()
+	assert_true(p.is_summary())
+	assert_eq(p.prompt_text(), "Lesson complete!")

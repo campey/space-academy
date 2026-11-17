@@ -113,5 +113,17 @@
       "launch_radius": 100200.0,
       "markers": false
     }
-  ]
+  ],
+  "intro": {
+    "title": "Mission: yeet the meerkat",
+    "body": "You are on a small planet with a meerkat and a slingshot. Pull back, let go, and watch where it lands. Try different angles and speeds and see what changes."
+  },
+  "recap": {
+    "title": "Gravity, in three lines",
+    "points": [
+      "Gravity keeps pulling the meerkat toward the planet, so every throw curves back down.",
+      "Launch speed and launch angle decide where it lands.",
+      "A faster, flatter throw lands farther away. A straight-up throw comes back down where it started."
+    ]
+  }
 }

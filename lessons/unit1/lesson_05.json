@@ -164,5 +164,17 @@
         ]
       }
     }
-  ]
+  ],
+  "intro": {
+    "title": "Mission: steer with burns",
+    "body": "You are already in orbit. Hold a button to fire the engine forward or backward and watch the orbit change. Let go of the button to check your orbit."
+  },
+  "recap": {
+    "title": "Forward and back",
+    "points": [
+      "Prograde means along your direction of travel. Retrograde means against it.",
+      "A prograde burn raises the opposite side of your orbit, the apoapsis. A retrograde burn lowers it.",
+      "A small speed change moves the orbit a lot: about +454 km/h (+126 m/s) lifted the far side from 20 km to 60 km."
+    ]
+  }
 }

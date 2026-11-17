@@ -37,6 +37,9 @@ func _run() -> void:
 		main.open_lesson(lesson_index)
 		await _frames(5)
 		var p: LessonPlayer = main.current_player()
+		await _shot("lesson%d_0_intro" % (lesson_index + 1))
+		p.primary_button().pressed.emit()
+		await _frames(3)
 		await _shot("lesson%d_a_play" % (lesson_index + 1))
 		var g := p.current_game()
 		if g is SlingshotGame:
@@ -60,6 +63,17 @@ func _run() -> void:
 				p.current_game()._process(10.0)
 			await _frames(2)
 		await _shot("lesson%d_c_card" % (lesson_index + 1))
+		# Carry on to the recap.
+		guard = 0
+		while guard < 30 and p.prompt_text() != "What we learned":
+			guard += 1
+			if p.primary_button().visible:
+				p.primary_button().pressed.emit()
+			else:
+				p.current_game().apply_reference()
+				p.current_game()._process(10.0)
+			await _frames(2)
+		await _shot("lesson%d_d_recap" % (lesson_index + 1))
 		main.show_map()
 		await _frames(2)
 	quit()

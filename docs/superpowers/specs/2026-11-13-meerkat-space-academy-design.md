@@ -197,6 +197,8 @@ Android/iOS export has not been attempted.
 - **Lessons 1 and 2 launch from the surface** (200 m up so the first step clears the ground). The other lessons start 20 km up, because a sideways throw at orbital speed from the ground would graze the planet. The 20 km start was unexplained in the early lessons and looked like floating; players noticed. Altitude goals are measured from the surface in every lesson.
 - **Launch angle and a per-level history** (last five launches, with ghost trails) were added after play-testing the gravity lesson; passed orbits keep orbiting for effect.
 
+- **Each lesson opens with a mission briefing and closes with a recap** ("what we learned"), added after play-testing. The briefing sets up the challenge without giving away the answer, so play-first-then-name still holds; the recap spells out the terms and a number or two. Both are required in lesson data and validated.
+
 **Still open**
 
 - Feel and touch have only been checked with scripted input and screenshots, **never on

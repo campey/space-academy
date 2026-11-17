@@ -107,5 +107,17 @@
         "radial": 0
       }
     }
-  ]
+  ],
+  "intro": {
+    "title": "Mission: miss the planet",
+    "body": "You now start on a high platform, 20 km up, so there is room to go around. Throw sideways instead of up. What if you throw so fast that the ground curves away as quickly as you fall?"
+  },
+  "recap": {
+    "title": "What an orbit is",
+    "points": [
+      "An orbit is falling around the planet and always missing it.",
+      "Sideways speed makes it work. From this height, about 6,573 km/h (1,826 m/s) gives a perfect circle.",
+      "Too slow and the path dips into the ground. Faster and it stretches out."
+    ]
+  }
 }

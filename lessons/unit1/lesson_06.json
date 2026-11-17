@@ -154,5 +154,17 @@
         ]
       }
     }
-  ]
+  ],
+  "intro": {
+    "title": "Mission: round the orbit",
+    "body": "Your orbit is stretched. Use time warp to reach the right moment, then burn to make it round. Timing matters: the same burn at the wrong place does much less."
+  },
+  "recap": {
+    "title": "Circularising",
+    "points": [
+      "To circularise, burn at an apsis: prograde at the apoapsis, or retrograde at the periapsis.",
+      "Burning at the high point raises the low point, and the other way round, so the orbit rounds out.",
+      "Eccentricity measures how stretched an orbit is. Zero is a perfect circle."
+    ]
+  }
 }

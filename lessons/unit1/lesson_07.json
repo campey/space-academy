@@ -99,5 +99,17 @@
         "radial": 0
       }
     }
-  ]
+  ],
+  "intro": {
+    "title": "Mission: leave",
+    "body": "How fast must you throw for the meerkat to never come back? Throw harder and harder and watch what the path does."
+  },
+  "recap": {
+    "title": "Escaping gravity",
+    "points": [
+      "Past a certain speed gravity can never pull you back. That speed is the escape velocity.",
+      "From this height it is about 9,295 km/h (2,582 m/s), roughly 1.41 times the speed of a circular orbit.",
+      "Below it you stay bound: you fall back or you orbit. Above it the path never closes."
+    ]
+  }
 }

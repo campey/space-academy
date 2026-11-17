@@ -15,6 +15,8 @@ func _good_lesson(levels: Array = []) -> Dictionary:
 	return {
 		"id": "t", "order": 1, "title": "T", "concept": "c",
 		"card": {"term": "x", "title": "X", "body": "b", "visual": "v"},
+		"intro": {"title": "Mission", "body": "Go."},
+		"recap": {"title": "Learned", "points": ["a", "b"]},
 		"levels": levels,
 	}
 
@@ -44,6 +46,26 @@ func test_duplicate_level_ids_are_an_error() -> void:
 func test_burn_level_needs_start_accel_and_plan() -> void:
 	var bad := _good_level({"control": "burn", "reference": {"prograde": 1.0, "radial": 0.0}})
 	assert_gt(LessonLibrary.validate(_good_lesson([bad])).size(), 0)
+
+func test_missing_intro_is_an_error() -> void:
+	var l := _good_lesson()
+	l.erase("intro")
+	assert_gt(LessonLibrary.validate(l).size(), 0)
+
+func test_missing_recap_is_an_error() -> void:
+	var l := _good_lesson()
+	l.erase("recap")
+	assert_gt(LessonLibrary.validate(l).size(), 0)
+
+func test_recap_needs_at_least_one_point() -> void:
+	var l := _good_lesson()
+	l.recap.points = []
+	assert_gt(LessonLibrary.validate(l).size(), 0)
+
+func test_recap_points_must_be_text() -> void:
+	var l := _good_lesson()
+	l.recap.points = [1, 2]
+	assert_gt(LessonLibrary.validate(l).size(), 0)
 
 func test_missing_card_is_an_error() -> void:
 	var l := _good_lesson()
@@ -83,3 +105,11 @@ func test_every_reference_solution_earns_three_stars() -> void:
 			assert_eq(LevelSim.stars_for(lv, 1), 3, lv.id)
 			checked += 1
 	assert_eq(checked, 35)
+
+func test_every_unit1_lesson_has_a_briefing_and_a_recap() -> void:
+	for lesson in _all().lessons:
+		assert_gt(lesson.intro.title.length(), 0, lesson.id)
+		assert_gt(lesson.intro.body.length(), 20, lesson.id)
+		assert_gte(lesson.recap.points.size(), 2, lesson.id)
+		for pt in lesson.recap.points:
+			assert_gt(pt.length(), 15, lesson.id)
