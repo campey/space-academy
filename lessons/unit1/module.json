@@ -1,0 +1,23 @@
+{
+  "title": "Orbital basics",
+  "nodes": [
+    {"kind": "lesson", "id": "u1l1"},
+    {"kind": "lesson", "id": "u1l2"},
+    {"kind": "lesson", "id": "u1l3"},
+    {"kind": "practice", "id": "u1p1", "title": "Practice 1",
+     "blurb": "Mixed missions on gravity, apoapsis and orbits, with new numbers each time.",
+     "skills": ["gravity", "apoapsis", "orbit"]},
+    {"kind": "lesson", "id": "u1l4"},
+    {"kind": "lesson", "id": "u1l5"},
+    {"kind": "practice", "id": "u1p2", "title": "Practice 2",
+     "blurb": "Mixed missions on everything so far, including ellipses and burns.",
+     "skills": ["gravity", "apoapsis", "orbit", "ellipse", "burns"]},
+    {"kind": "lesson", "id": "u1l6"},
+    {"kind": "lesson", "id": "u1l7"},
+    {"kind": "review", "id": "u1r1", "title": "Review",
+     "blurb": "A refresher on the skills you remember least.", "count": 3},
+    {"kind": "final", "id": "u1final", "title": "Final challenge",
+     "blurb": "Every skill at once, with no guide and tighter targets.",
+     "skills": ["gravity", "apoapsis", "orbit", "ellipse", "escape", "burns"]}
+  ]
+}

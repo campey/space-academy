@@ -241,3 +241,13 @@ modules.
 something to aim at, a marker drawn at the goal (supply crate, base, weather balloon, relay
 antenna, flag, selfie spot, satellite, Burrow-1). Markers sit on the surface for landing
 zones and on the ring for altitude goals.
+
+**Built since (Duolingo-style module):** `module.json` defines the Unit 1 path
+(L1, L2, L3, Practice 1, L4, L5, Practice 2, L6, L7, Review, Final challenge). Practice,
+review and the final are generated when opened by `LevelTemplates` (gravity, apoapsis,
+orbit, ellipse, escape and burns; each seed is solvable, checked by tests for 60 seeds per
+skill), with a mission story and prop on every generated level. Review picks the weakest
+skills by `ConceptMemory`. A node unlocks once the one before it has a star. **Not built
+yet:** a circularise template (so circularise is left out of practice, review and the
+final), the slingshot-then-burn "adjust after launch" control for the final challenge, and
+any "review due" cue on the map.

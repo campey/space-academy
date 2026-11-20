@@ -61,14 +61,14 @@ func _start_first_level(p: LessonPlayer) -> void:
 	p.primary_button().pressed.emit()
 
 
-func test_map_shows_seven_lessons_first_unlocked_rest_locked() -> void:
+func test_map_shows_every_node_first_unlocked_rest_locked() -> void:
 	var m := _main()
 	await get_tree().process_frame
 	assert_eq(m.errors, [])
 	var buttons := _lesson_buttons(m)
-	assert_eq(buttons.size(), 7)
+	assert_eq(buttons.size(), 11, "7 lessons, 2 practice, a review and a final")
 	assert_false(buttons[0].disabled)
-	for i in range(1, 7):
+	for i in range(1, 11):
 		assert_true(buttons[i].disabled, "lesson %d starts locked" % (i + 1))
 
 
@@ -80,8 +80,6 @@ func test_every_lesson_can_be_completed_with_reference_solutions() -> void:
 		assert_eq(cards, ["Mission briefing", "New word", "What we learned"], "lesson %d cards, in order" % (i + 1))
 		assert_eq(m.store.stars(m.lessons[i].id), 3, "lesson %d earns 3 stars" % (i + 1))
 		assert_null(m.current_player(), "back on the map")
-	for b in _lesson_buttons(m):
-		assert_false(b.disabled)
 
 
 func test_completing_a_lesson_unlocks_the_next() -> void:
@@ -143,8 +141,8 @@ func test_pull_maps_to_launch_velocity() -> void:
 func test_kitten_skin_unlocks_after_finishing_everything() -> void:
 	var m := _main()
 	await get_tree().process_frame
-	for lesson in m.lessons:
-		m.store.record(lesson.id, 1)
+	for node in m.nodes:
+		m.store.record(node.id, 1)
 	m.show_map()
 	await get_tree().process_frame
 	var found := false
@@ -269,12 +267,10 @@ func test_finishing_a_lesson_offers_the_next_one() -> void:
 	assert_string_contains(next.title_text(), "Higher")
 	assert_eq(m.store.stars(m.lessons[0].id), 3, "the first lesson was saved on the way")
 
-func test_the_last_lesson_only_offers_the_map() -> void:
+func test_the_last_node_only_offers_the_map() -> void:
 	var m := _main()
 	await get_tree().process_frame
-	for i in 6:
-		m.store.record(m.lessons[i].id, 1)
-	m.open_lesson(6)
+	m.open_node(m.nodes.size() - 1)
 	var p: LessonPlayer = m.current_player()
 	p.size = Vector2(1080, 1920)
 	await get_tree().process_frame
@@ -319,3 +315,53 @@ func test_attempts_are_remembered_per_skill() -> void:
 	assert_true(m.store.memory.has_skill("gravity"))
 	assert_eq(m.store.memory.attempts("gravity"), 1)
 	assert_eq(m.store.memory.correct("gravity"), 1)
+
+
+# ---- Practice, review and the final challenge --------------------------------
+
+func test_a_practice_node_can_be_played_and_saves_stars_and_memory() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	m.open_node(3)  # Practice 1
+	var p: LessonPlayer = m.current_player()
+	assert_string_contains(p.title_text(), "Practice")
+	p.size = Vector2(1080, 1920)
+	await get_tree().process_frame
+	var guard := 0
+	var cards: Array = []
+	while not p.is_summary() and guard < 60:
+		guard += 1
+		var btn := p.primary_button()
+		if btn.visible and p.prompt_text() in CARD_PROMPTS:
+			cards.append(p.prompt_text())
+			btn.pressed.emit()
+		elif btn.visible:
+			btn.pressed.emit()
+		else:
+			p.current_game().apply_reference()
+			p.current_game()._process(10.0)
+		await get_tree().process_frame
+	assert_eq(cards, ["Mission briefing", "What we learned"], "no naming card in practice")
+	p.leave_button().pressed.emit()
+	assert_eq(m.store.stars(m.nodes[3].id), 3)
+	assert_true(m.store.memory.has_skill("orbit"))
+
+func test_a_node_unlocks_after_the_one_before_it() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	for i in 3:
+		m.store.record(m.lessons[i].id, 1)
+	m.show_map()
+	await get_tree().process_frame
+	var stones := _lesson_buttons(m)
+	assert_false(stones[3].disabled, "Practice 1 opens after lesson 3")
+	assert_true(stones[4].disabled, "lesson 4 waits for Practice 1")
+
+func test_stones_show_p_r_and_f_for_the_extra_nodes() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	var stones := _lesson_buttons(m)
+	assert_eq(stones[3].text, "P")
+	assert_eq(stones[9].text, "R")
+	assert_eq(stones[10].text, "F")
+	assert_eq(stones[0].text, "1")

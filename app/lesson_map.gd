@@ -18,7 +18,9 @@ var _sheet_index := -1
 var _lessons: Array = []
 
 
-func build(branding: Dictionary, lessons: Array, store: ProgressStore, skin: String, errors: Array) -> void:
+## `module` is { title, nodes } from ModuleLibrary.
+func build(branding: Dictionary, module: Dictionary, store: ProgressStore, skin: String, errors: Array) -> void:
+	var lessons: Array = module.nodes
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -34,7 +36,7 @@ func build(branding: Dictionary, lessons: Array, store: ProgressStore, skin: Str
 	col.add_theme_constant_override("separation", 0)
 	add_child(col)
 
-	col.add_child(_header(branding, lessons, store))
+	col.add_child(_header(branding, module, store))
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -46,7 +48,7 @@ func build(branding: Dictionary, lessons: Array, store: ProgressStore, skin: Str
 	_path.build(lessons, store, skin)
 	_path.stone_pressed.connect(_on_stone)
 
-	var ids: Array = lessons.map(func(l): return l.id)
+	var ids: Array = lessons.map(func(n): return n.id)
 	if not errors.is_empty() or store.all_complete(ids):
 		col.add_child(_footer(store, ids, skin, errors))
 
@@ -59,7 +61,8 @@ func _process(_delta: float) -> void:
 		_galaxy.scroll = float(_scroll.scroll_vertical)
 
 
-func _header(branding: Dictionary, lessons: Array, store: ProgressStore) -> Control:
+func _header(branding: Dictionary, module: Dictionary, store: ProgressStore) -> Control:
+	var lessons: Array = module.nodes
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(Palette.SPACE, 0.62)
@@ -78,7 +81,7 @@ func _header(branding: Dictionary, lessons: Array, store: ProgressStore) -> Cont
 		if store.stars(l.id) > 0:
 			done += 1
 	var sub := Label.new()
-	sub.text = "Unit 1: Orbital basics  -  %d of %d lessons done" % [done, lessons.size()]
+	sub.text = "Unit 1: %s  -  %d of %d done" % [module.title, done, lessons.size()]
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override("font_color", Palette.MUTED)
 	v.add_child(sub)
@@ -151,8 +154,8 @@ func _on_stone(index: int) -> void:
 		return
 	_sheet_index = index
 	var lesson: Dictionary = _lessons[index]
-	_sheet_title.text = "%d. %s" % [int(lesson.order), lesson.title]
-	_sheet_concept.text = lesson.concept
+	_sheet_title.text = ("%d. %s" % [int(lesson.order), lesson.title]) if lesson.kind == "lesson" else lesson.title
+	_sheet_concept.text = lesson.blurb
 	_sheet_stars.value = _path._stars[index].value
 	_sheet_start.text = "Start" if _path._stars[index].value == 0 else "Play again"
 	_sheet.visible = true

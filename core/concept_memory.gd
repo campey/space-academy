@@ -54,7 +54,12 @@ func recall(skill: String, now: float) -> float:
 ## The `count` skills from `skills` with the lowest recall, weakest first.
 func weakest(skills: Array, count: int, now: float) -> Array:
 	var ranked := skills.duplicate()
-	ranked.sort_custom(func(a, b): return recall(a, now) < recall(b, now))
+	ranked.sort_custom(func(a, b):
+		var ra := recall(a, now)
+		var rb := recall(b, now)
+		if is_equal_approx(ra, rb):
+			return skills.find(a) < skills.find(b)
+		return ra < rb)
 	return ranked.slice(0, count)
 
 

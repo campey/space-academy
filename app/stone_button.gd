@@ -6,12 +6,14 @@ const SIZE := 150.0
 
 var lesson_index := 0
 var state := "locked"  # locked, open or done
+var kind := "lesson"  # lesson, practice, review or final
 
 
-func setup(index: int, number: int, lesson_state: String) -> void:
+func setup(index: int, label: String, lesson_state: String, node_kind: String = "lesson") -> void:
 	lesson_index = index
 	state = lesson_state
-	text = str(number)
+	kind = node_kind
+	text = label
 	custom_minimum_size = Vector2(SIZE, SIZE)
 	size = Vector2(SIZE, SIZE)
 	disabled = state == "locked"
@@ -21,11 +23,22 @@ func setup(index: int, number: int, lesson_state: String) -> void:
 	var edge := Color(1, 1, 1, 0.12)
 	match state:
 		"open":
-			fill = Color("3b6ea5")
-			edge = Palette.PLANET_EDGE
+			match kind:
+				"practice":
+					fill = Color("2a7f8f")
+					edge = Color("7fd6e6")
+				"review":
+					fill = Color("6a4fb3")
+					edge = Color("b9a4f0")
+				"final":
+					fill = Color("c28a1a")
+					edge = Color("ffd88a")
+				_:
+					fill = Color("3b6ea5")
+					edge = Palette.PLANET_EDGE
 		"done":
-			fill = Color("2f9e6b")
-			edge = Color("9af0c4")
+			fill = Color("e3a920") if kind == "final" else Color("2f9e6b")
+			edge = Color("fff0b0") if kind == "final" else Color("9af0c4")
 	for style in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = fill.lightened(0.15) if style == "pressed" else fill

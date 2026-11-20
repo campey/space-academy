@@ -77,7 +77,7 @@ static func evaluate_state(level: Dictionary, pos: Vector2, vel: Vector2) -> Dic
 	var landing = null
 	var landing_distance = null
 	if outcome == "crashed" and needs_landing_angle(level):
-		landing = _landing_angle_deg(mu, radius, pos, vel)
+		landing = landing_angle_deg(mu, radius, pos, vel)
 		if landing != null:
 			landing_distance = deg_to_rad(landing) * radius
 	return {
@@ -197,7 +197,8 @@ static func view_radius(level: Dictionary) -> float:
 	return ext
 
 
-static func _landing_angle_deg(mu: float, radius: float, pos: Vector2, vel: Vector2):
+## Degrees clockwise from the launch point where a flight meets the ground, or null.
+static func landing_angle_deg(mu: float, radius: float, pos: Vector2, vel: Vector2):
 	var pts := OrbitMath.trajectory_points(mu, radius, pos, vel, LANDING_DT, LANDING_MAX_STEPS)
 	var last := pts[pts.size() - 1]
 	if last.length() > radius + 1.0:

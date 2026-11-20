@@ -42,7 +42,7 @@ func start(lesson: Dictionary, skin_name: String, has_next: bool = false) -> voi
 	_step_count = _session.step_count()
 	_step_index = 0
 	_mode = Mode.LEVEL
-	_title.text = "%d. %s" % [int(lesson.order), lesson.title]
+	_title.text = ("%d. %s" % [int(lesson.order), lesson.title]) if int(lesson.order) > 0 else lesson.title
 	_show_step()
 
 
@@ -300,7 +300,7 @@ func _show_summary() -> void:
 
 func _on_attempt(result: Dictionary, level: Dictionary) -> void:
 	_attempts += 1
-	attempt_scored.emit(_lesson.get("skill", ""), GoalEvaluator.check(level.goals, result))
+	attempt_scored.emit(level.get("skill", _lesson.get("skill", "")), GoalEvaluator.check(level.goals, result))
 	if GoalEvaluator.check(level.goals, result):
 		var stars := LevelSim.stars_for(level, _attempts)
 		_session.submit_level(true, stars)

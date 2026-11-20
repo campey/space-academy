@@ -1,11 +1,15 @@
 extends Control
-## Root: shows the lesson map and runs lessons.
+## Root: shows the module map and runs lessons, practice, review and the final challenge.
 
 const LESSON_DIR := "res://lessons/unit1"
 const BRANDING_PATH := "res://branding/branding.json"
 
 var branding: Dictionary = {}
+## The authored lessons, in order.
 var lessons: Array = []
+## Every node on the path: lessons, practice, review and the final challenge.
+var nodes: Array = []
+var module_title := ""
 var errors: Array = []
 var store: ProgressStore
 var store_path := "user://progress.json"
@@ -19,7 +23,11 @@ func _ready() -> void:
 	branding = _load_branding()
 	var lib := LessonLibrary.load_all(LESSON_DIR)
 	lessons = lib.lessons
-	errors = lib.errors
+	errors = lib.errors.duplicate()
+	var module := ModuleLibrary.load_module(LESSON_DIR, lessons)
+	nodes = module.nodes
+	module_title = module.title
+	errors.append_array(module.errors)
 	store = ProgressStore.new(store_path)
 	store.load_from_disk()
 	show_map()
@@ -29,17 +37,28 @@ func show_map() -> void:
 	_free_screens()
 	_map = LessonMap.new()
 	add_child(_map)
-	_map.build(branding, lessons, store, store.skin, errors)
-	_map.lesson_selected.connect(open_lesson)
+	_map.build(branding, {"title": module_title, "nodes": nodes}, store, store.skin, errors)
+	_map.lesson_selected.connect(open_node)
 	_map.skin_toggled.connect(_toggle_skin)
 
 
+## Open the lesson with this index among the authored lessons.
 func open_lesson(index: int) -> void:
+	for i in nodes.size():
+		if nodes[i].kind == "lesson" and nodes[i].id == lessons[index].id:
+			open_node(i)
+			return
+
+
+## Open any node on the path. Practice, review and the final are generated now,
+## so they differ every time and review reflects what has faded.
+func open_node(index: int) -> void:
 	_free_screens()
 	_open_index = index
+	var lesson := NodeBuilder.build(nodes[index], store.memory, Time.get_unix_time_from_system(), randi() % 100000)
 	_player = LessonPlayer.new()
 	add_child(_player)
-	_player.start(lessons[index], store.skin, index + 1 < lessons.size())
+	_player.start(lesson, store.skin, index + 1 < nodes.size())
 	_player.closed.connect(show_map)
 	_player.attempt_scored.connect(_on_attempt_scored)
 	_player.lesson_completed.connect(_on_lesson_completed)
@@ -51,7 +70,7 @@ func current_player() -> LessonPlayer:
 
 ## Remember how each skill is going, for spaced review later.
 func _on_attempt_scored(skill: String, passed: bool) -> void:
-	if skill == "":
+	if skill == "" or skill == "mixed":
 		return
 	store.memory.record(skill, passed, Time.get_unix_time_from_system())
 	store.save()
@@ -61,8 +80,8 @@ func _on_lesson_completed(lesson_id: String, stars: int, go_next: bool) -> void:
 	store.record(lesson_id, stars)
 	store.save()
 	var next := _open_index + 1
-	if go_next and next < lessons.size():
-		open_lesson(next)
+	if go_next and next < nodes.size():
+		open_node(next)
 	else:
 		show_map()
 
@@ -88,7 +107,6 @@ func _toggle_skin() -> void:
 
 
 func _free_screens() -> void:
-	_open_index = -1 if _player == null else _open_index
 	for n in [_map, _player]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()

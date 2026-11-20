@@ -19,24 +19,24 @@ var _done: Array = []
 var _time := 0.0
 
 
-func build(lessons: Array, store: ProgressStore, skin: String) -> void:
+func build(nodes: Array, store: ProgressStore, skin: String) -> void:
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
-	_lessons = lessons
+	_lessons = nodes
 	_skin = skin
 	_stones.clear()
 	_labels.clear()
 	_stars.clear()
 	_done.clear()
-	var ids: Array = lessons.map(func(l): return l.id)
+	var ids: Array = nodes.map(func(n): return n.id)
 	current_index = _first_to_do(ids, store)
-	for i in lessons.size():
-		var lesson: Dictionary = lessons[i]
+	for i in nodes.size():
+		var lesson: Dictionary = nodes[i]
 		var st := store.stars(lesson.id)
 		var unlocked := store.is_unlocked(ids, i)
 		var stone := StoneButton.new()
-		stone.setup(i, int(lesson.order), "done" if st > 0 else ("open" if unlocked else "locked"))
+		stone.setup(i, _stone_label(lesson), "done" if st > 0 else ("open" if unlocked else "locked"), lesson.kind)
 		stone.pressed.connect(func(): stone_pressed.emit(i))
 		add_child(stone)
 		_stones.append(stone)
@@ -60,6 +60,18 @@ func build(lessons: Array, store: ProgressStore, skin: String) -> void:
 		add_child(row)
 		_stars.append(row)
 	_layout()
+
+
+## "3" for the third lesson; P, R and F for practice, review and the final challenge.
+func _stone_label(node: Dictionary) -> String:
+	match node.kind:
+		"practice":
+			return "P"
+		"review":
+			return "R"
+		"final":
+			return "F"
+	return str(int(node.order))
 
 
 ## The first unlocked lesson without a star, or the last lesson once all are done.

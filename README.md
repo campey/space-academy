@@ -53,6 +53,15 @@ draws them. To regenerate the frames from a new sheet: `python tools/slice_sprit
 (`art/cover.png`); the app icon is `icon.png` plus the Android adaptive layers in `art/`.
 The unlockable kitten skin still uses drawn art, not sprites.
 
+## The module path
+
+`lessons/unit1/module.json` lists the path: authored lessons in order, with practice, review and
+final-challenge nodes between them. Practice, review and the final are generated when opened
+from `core/level/level_templates.gd` (a seeded generator that makes varied, story-carrying,
+always-solvable levels per skill), so they differ every time. Review picks the skills the
+player remembers least (`core/concept_memory.gd`). Skills without a template yet
+(circularise) are left out of generated nodes.
+
 ## Adding a lesson
 
 Add `lessons/unitN/lesson_XX.json`. A lesson has an `intro` (mission briefing: title and

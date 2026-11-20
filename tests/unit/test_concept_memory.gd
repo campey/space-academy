@@ -72,3 +72,8 @@ func test_garbage_input_is_ignored_not_fatal() -> void:
 	assert_false(m.has_skill("x"))
 	m.from_dict({})
 	assert_false(m.has_skill("y"))
+
+func test_equally_weak_skills_keep_the_order_given() -> void:
+	var m := ConceptMemory.new()
+	var weakest := m.weakest(["gravity", "apoapsis", "orbit", "ellipse"], 3, 0.0)
+	assert_eq(weakest, ["gravity", "apoapsis", "orbit"])

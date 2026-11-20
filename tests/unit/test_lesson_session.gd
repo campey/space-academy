@@ -70,3 +70,17 @@ func test_unfinished_lesson_has_zero_stars() -> void:
 	s.acknowledge_card()
 	s.submit_level(true, 3)
 	assert_eq(s.lesson_stars(), 0)
+
+func test_the_naming_card_is_optional() -> void:
+	var l := _lesson()
+	l.erase("card")
+	var kinds: Array = []
+	var s := LessonSession.new(l)
+	while not s.finished:
+		var cur := s.current()
+		kinds.append(cur.kind)
+		if cur.kind == "level":
+			s.submit_level(true, 3)
+		else:
+			s.acknowledge_card()
+	assert_false("card" in kinds)

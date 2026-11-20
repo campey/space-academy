@@ -34,18 +34,23 @@ static func load_all(dir_path: String) -> Dictionary:
 	return {"lessons": lessons, "errors": errors}
 
 
-static func validate(lesson: Dictionary) -> Array:
+## `require_card` is false for generated lessons, which have no naming card.
+static func validate(lesson: Dictionary, require_card: bool = true) -> Array:
 	var errs: Array = []
-	for key in ["id", "order", "title", "skill", "card", "intro", "recap", "levels"]:
+	var keys := ["id", "order", "title", "skill", "intro", "recap", "levels"]
+	if require_card:
+		keys.append("card")
+	for key in keys:
 		if not lesson.has(key):
 			errs.append("lesson missing '%s'" % key)
 	if not errs.is_empty():
 		return errs
-	if typeof(lesson.card) != TYPE_DICTIONARY:
-		return ["card must be an object"]
-	for key in ["term", "title", "body"]:
-		if not lesson.card.has(key):
-			errs.append("card missing '%s'" % key)
+	if lesson.has("card"):
+		if typeof(lesson.card) != TYPE_DICTIONARY:
+			return ["card must be an object"]
+		for key in ["term", "title", "body"]:
+			if not lesson.card.has(key):
+				errs.append("card missing '%s'" % key)
 	if typeof(lesson.intro) != TYPE_DICTIONARY or not (lesson.intro.has("title") and lesson.intro.has("body")):
 		errs.append("intro needs a title and a body")
 	if typeof(lesson.recap) != TYPE_DICTIONARY or not lesson.recap.has("title") or typeof(lesson.recap.get("points")) != TYPE_ARRAY or lesson.recap.points.is_empty():
@@ -72,11 +77,13 @@ static func validate(lesson: Dictionary) -> Array:
 			errs.append("%s: phases must run play, apply, repack" % id)
 		else:
 			last_phase = phase_idx
-		errs.append_array(_validate_level(lv, id))
+		errs.append_array(validate_level(lv))
 	return errs
 
 
-static func _validate_level(lv: Dictionary, id: String) -> Array:
+## Problems with one level (authored or generated); empty if it is fine.
+static func validate_level(lv: Dictionary) -> Array:
+	var id := str(lv.get("id", "?"))
 	var errs: Array = []
 	for key in ["id", "phase", "control", "prompt", "goals", "reference"]:
 		if not lv.has(key):

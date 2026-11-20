@@ -21,7 +21,8 @@ func _init(lesson: Dictionary) -> void:
 	if lesson.has("intro"):
 		_steps.append({"kind": "intro", "intro": lesson.intro})
 	_steps.append_array(plays)
-	_steps.append({"kind": "card", "card": lesson.card})
+	if lesson.has("card"):
+		_steps.append({"kind": "card", "card": lesson.card})
 	_steps.append_array(rest)
 	if lesson.has("recap"):
 		_steps.append({"kind": "recap", "recap": lesson.recap})
