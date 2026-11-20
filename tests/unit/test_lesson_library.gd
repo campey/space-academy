@@ -13,7 +13,7 @@ func _good_lesson(levels: Array = []) -> Dictionary:
 	if levels.is_empty():
 		levels = [_good_level()]
 	return {
-		"id": "t", "order": 1, "title": "T", "concept": "c",
+		"id": "t", "order": 1, "title": "T", "concept": "c", "skill": "gravity",
 		"card": {"term": "x", "title": "X", "body": "b", "visual": "v"},
 		"intro": {"title": "Mission", "body": "Go."},
 		"recap": {"title": "Learned", "points": ["a", "b"]},
@@ -113,3 +113,37 @@ func test_every_unit1_lesson_has_a_briefing_and_a_recap() -> void:
 		assert_gte(lesson.recap.points.size(), 2, lesson.id)
 		for pt in lesson.recap.points:
 			assert_gt(pt.length(), 15, lesson.id)
+
+# ---- Story and skills ---------------------------------------------------------
+
+func test_a_level_story_is_optional_but_must_be_well_formed() -> void:
+	var ok := _good_level({"story": {"text": "Fetch the crate.", "marker": "crate"}})
+	assert_eq(LessonLibrary.validate(_good_lesson([ok])), [])
+	var no_marker := _good_level({"story": {"text": "Just a story."}})
+	assert_eq(LessonLibrary.validate(_good_lesson([no_marker])), [])
+	var bad_marker := _good_level({"story": {"text": "x story here", "marker": "spaceship"}})
+	assert_gt(LessonLibrary.validate(_good_lesson([bad_marker])).size(), 0)
+	var no_text := _good_level({"story": {"marker": "crate"}})
+	assert_gt(LessonLibrary.validate(_good_lesson([no_text])).size(), 0)
+
+func test_a_lesson_needs_a_skill() -> void:
+	var l := _good_lesson()
+	l.erase("skill")
+	assert_gt(LessonLibrary.validate(l).size(), 0)
+
+func test_every_unit1_level_has_a_story_with_a_known_marker() -> void:
+	var skills := {}
+	for lesson in _all().lessons:
+		skills[lesson.skill] = true
+		for lv in lesson.levels:
+			assert_true(lv.has("story"), "%s has a story" % lv.id)
+			assert_gt(lv.story.text.length(), 25, lv.id)
+			assert_true(lv.story.get("marker", "") == "" or MarkerArt.is_known(lv.story.marker), lv.id)
+	assert_eq(skills.size(), 7, "one skill per lesson")
+
+func test_levels_with_a_zone_or_ring_goal_show_a_marker() -> void:
+	for lesson in _all().lessons:
+		for lv in lesson.levels:
+			for g in lv.goals:
+				if g.type in ["land_in_zone", "apoapsis_alt_between", "apoapsis_alt_at_least"]:
+					assert_ne(lv.story.get("marker", ""), "", "%s has something to aim at" % lv.id)

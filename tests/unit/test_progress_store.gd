@@ -75,3 +75,22 @@ func test_kitten_skin_unlocks_when_every_lesson_has_a_star() -> void:
 	assert_false(s.all_complete(ids))
 	s.record("b", 3)
 	assert_true(s.all_complete(ids))
+
+func test_concept_memory_is_saved_and_loaded() -> void:
+	var s := ProgressStore.new(PATH)
+	s.load_from_disk()
+	s.memory.record("gravity", true, 1000.0)
+	s.save()
+	var s2 := ProgressStore.new(PATH)
+	s2.load_from_disk()
+	assert_true(s2.memory.has_skill("gravity"))
+	assert_eq(s2.memory.attempts("gravity"), 1)
+
+func test_an_old_save_without_memory_still_loads() -> void:
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string('{"version":1,"lessons":{"a":2},"skin":"meerkat"}')
+	f.close()
+	var s := ProgressStore.new(PATH)
+	s.load_from_disk()
+	assert_eq(s.stars("a"), 2)
+	assert_false(s.memory.has_skill("gravity"))

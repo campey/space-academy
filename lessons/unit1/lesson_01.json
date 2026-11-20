@@ -27,6 +27,9 @@
         "radial": 400
       },
       "launch_radius": 100200.0,
+      "story": {
+        "text": "Camp Dune, field day. Fling the cadet across the sand and see how a throw behaves."
+      },
       "markers": false
     },
     {
@@ -48,6 +51,10 @@
         "radial": 400
       },
       "launch_radius": 100200.0,
+      "story": {
+        "text": "A supply crate dropped just over the dune. Launch the cadet to reach it!",
+        "marker": "crate"
+      },
       "markers": false
     },
     {
@@ -69,6 +76,10 @@
         "radial": 300
       },
       "launch_radius": 100200.0,
+      "story": {
+        "text": "A second crate landed further out. Throw a little harder.",
+        "marker": "crate"
+      },
       "markers": false
     },
     {
@@ -90,6 +101,10 @@
         "radial": 400
       },
       "launch_radius": 100200.0,
+      "story": {
+        "text": "Field work done. Get back to base, it is behind you!",
+        "marker": "base"
+      },
       "markers": false
     },
     {
@@ -111,6 +126,10 @@
         "radial": 600
       },
       "launch_radius": 100200.0,
+      "story": {
+        "text": "A storm is rolling in and the guide is down. One more crate run, by feel.",
+        "marker": "crate"
+      },
       "markers": false
     }
   ],
@@ -125,5 +144,6 @@
       "Launch speed and launch angle decide where it lands.",
       "A faster, flatter throw lands farther away. A straight-up throw comes back down where it started."
     ]
-  }
+  },
+  "skill": "gravity"
 }

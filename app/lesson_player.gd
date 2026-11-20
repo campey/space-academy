@@ -3,6 +3,7 @@ extends Control
 ## Runs one lesson: play levels, the naming card, apply levels, the repack level.
 
 signal closed
+signal attempt_scored(skill: String, passed: bool)
 signal lesson_completed(lesson_id: String, stars: int, go_next: bool)
 
 var _lesson: Dictionary = {}
@@ -17,6 +18,7 @@ var _mode := Mode.LEVEL
 
 var _title: Label
 var _progress: Label
+var _story: Label
 var _prompt: Label
 var _hint: Label
 var _stage: Control
@@ -73,6 +75,11 @@ func prompt_text() -> String:
 	return _prompt.text
 
 
+## The mission line for the current level ("" on cards).
+func story_text() -> String:
+	return _story.text
+
+
 func current_kind() -> String:
 	return _session.current().kind
 
@@ -110,6 +117,11 @@ func _build_ui() -> void:
 	_progress.add_theme_color_override("font_color", Palette.MUTED)
 	top.add_child(_progress)
 
+	_story = Label.new()
+	_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story.add_theme_font_size_override("font_size", 32)
+	_story.add_theme_color_override("font_color", Palette.ACCENT)
+	col.add_child(_story)
 	_prompt = Label.new()
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_prompt.add_theme_font_size_override("font_size", 42)
@@ -155,6 +167,7 @@ func _clear_stage() -> void:
 func _show_step() -> void:
 	_clear_stage()
 	_status.text = ""
+	_story.text = ""
 	_stars_row.visible = false
 	_primary.visible = false
 	_secondary.visible = false
@@ -173,6 +186,7 @@ func _show_step() -> void:
 func _show_level(level: Dictionary) -> void:
 	_mode = Mode.LEVEL
 	_attempts = 0
+	_story.text = level.get("story", {}).get("text", "")
 	_prompt.text = level.prompt
 	_hint.text = level.hint
 	_game = SlingshotGame.new() if level.control == "slingshot" else BurnGame.new()
@@ -286,6 +300,7 @@ func _show_summary() -> void:
 
 func _on_attempt(result: Dictionary, level: Dictionary) -> void:
 	_attempts += 1
+	attempt_scored.emit(_lesson.get("skill", ""), GoalEvaluator.check(level.goals, result))
 	if GoalEvaluator.check(level.goals, result):
 		var stars := LevelSim.stars_for(level, _attempts)
 		_session.submit_level(true, stars)

@@ -41,11 +41,20 @@ func open_lesson(index: int) -> void:
 	add_child(_player)
 	_player.start(lessons[index], store.skin, index + 1 < lessons.size())
 	_player.closed.connect(show_map)
+	_player.attempt_scored.connect(_on_attempt_scored)
 	_player.lesson_completed.connect(_on_lesson_completed)
 
 
 func current_player() -> LessonPlayer:
 	return _player
+
+
+## Remember how each skill is going, for spaced review later.
+func _on_attempt_scored(skill: String, passed: bool) -> void:
+	if skill == "":
+		return
+	store.memory.record(skill, passed, Time.get_unix_time_from_system())
+	store.save()
 
 
 func _on_lesson_completed(lesson_id: String, stars: int, go_next: bool) -> void:

@@ -211,3 +211,33 @@ Android/iOS export has not been attempted.
 - No sound, no haptics, no hearts or streaks (out of scope for v1, as planned).
 - Mascot art is code-drawn placeholder art.
 - No CI workflow yet; `scripts/run_tests.sh` is the entry point for one.
+
+## 12. Curriculum direction (agreed in conversation, not yet built)
+
+**Module shape, borrowed from Duolingo:** intro lessons, then practice that repeats
+the ideas with varied numbers, then spaced review towards the end, then a final
+challenge. Review picks skills by a half-life model of recall (`ConceptMemory`, built:
+each skill has a half-life, recall is 2^(-days/half-life), a pass doubles it and a miss
+halves it). Practice and Review nodes, parametric level templates (ranges plus a generator
+whose reference solutions are checked automatically) and the Final challenge come next.
+
+**Missions are separate from the vehicle.** A mission is a story plus a goal ("get the
+crate", "reach Burrow-1", "snap an orbit selfie"). The same mission is replayed as the
+player learns new tools:
+1. **Module 1, orbital basics (built):** slingshot launches, and burns to change an orbit.
+2. **Adjust after launch:** launch with the slingshot, then use prograde and retrograde
+   burns to land in a target band. Needs a two-phase control (slingshot, then burn).
+3. **Rockets, fuel and staging:** once fuel and delta-v are understood, replay the
+   slingshot missions flying a rocket (thrust, a fuel budget, staging) instead.
+4. Practice and spaced review then draw from every module, so skills return inside
+   combined missions.
+
+Implications: level data gains controls beyond `slingshot` and `burn` (a slingshot-then-burn
+control, then a rocket); a mission becomes data that several controls can run; a fuel and
+delta-v model is needed for rockets; skill tags grow with each module; concept memory spans
+modules.
+
+**Narrative (built for Unit 1):** every level has a short mission line and, where there is
+something to aim at, a marker drawn at the goal (supply crate, base, weather balloon, relay
+antenna, flag, selfie spot, satellite, Burrow-1). Markers sit on the surface for landing
+zones and on the ring for altitude goals.

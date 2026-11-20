@@ -36,7 +36,10 @@
           }
         ]
       },
-      "hint": "Use time warp to get there faster. Let go of the button to check your orbit."
+      "hint": "Use time warp to get there faster. Let go of the button to check your orbit.",
+      "story": {
+        "text": "Parking orbit. Burn prograde as you reach the high point."
+      }
     },
     {
       "id": "u1l6b",
@@ -64,6 +67,9 @@
             "duration": 12.04
           }
         ]
+      },
+      "story": {
+        "text": "Round out your orbit so the cadet can nap safely."
       }
     },
     {
@@ -92,6 +98,10 @@
             "duration": 11.5
           }
         ]
+      },
+      "story": {
+        "text": "Match Burrow-1's neat circular orbit. Burn at the high point.",
+        "marker": "station"
       }
     },
     {
@@ -124,6 +134,10 @@
             "duration": 14.75
           }
         ]
+      },
+      "story": {
+        "text": "Come in low: burn retrograde at the low point to park at the base's orbit.",
+        "marker": "base"
       }
     },
     {
@@ -152,6 +166,10 @@
             "duration": 11.53
           }
         ]
+      },
+      "story": {
+        "text": "Final approach to Burrow-1: a perfect circle for docking. No guide.",
+        "marker": "station"
       }
     }
   ],
@@ -166,5 +184,6 @@
       "Burning at the high point raises the low point, and the other way round, so the orbit rounds out.",
       "Eccentricity measures how stretched an orbit is. Zero is a perfect circle."
     ]
-  }
+  },
+  "skill": "circularise"
 }

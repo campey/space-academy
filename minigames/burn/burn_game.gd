@@ -202,7 +202,7 @@ func _draw() -> void:
 	var view := WorldView.fit(size - Vector2(0, 200), _view_radius)
 	SceneDraw.background(self, size, _stars)
 	SceneDraw.planet(self, view, level)
-	SceneDraw.goal_markers(self, view, level)
+	SceneDraw.goal_and_story(self, view, level)
 	var mu: float = level.planet.mu
 	var radius: float = level.planet.radius
 	var labelled: bool = level.phase != "play"

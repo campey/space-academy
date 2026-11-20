@@ -25,6 +25,9 @@
       "reference": {
         "prograde": 1900,
         "radial": 0
+      },
+      "story": {
+        "text": "You are on the high platform now. Throw sideways and see what happens."
       }
     },
     {
@@ -43,6 +46,9 @@
       "reference": {
         "prograde": 1900,
         "radial": 0
+      },
+      "story": {
+        "text": "Throw so fast that the ground curves away: make it all the way around."
       }
     },
     {
@@ -61,6 +67,10 @@
       "reference": {
         "prograde": 2000,
         "radial": 0
+      },
+      "story": {
+        "text": "Snap an orbit selfie with the planet behind you. Any stable loop will do.",
+        "marker": "camera"
       }
     },
     {
@@ -83,6 +93,10 @@
       "reference": {
         "prograde": 2100,
         "radial": 0
+      },
+      "story": {
+        "text": "Burrow-1 orbits higher up. Loop out to at least 60 km to wave at the crew.",
+        "marker": "station"
       }
     },
     {
@@ -105,6 +119,9 @@
       "reference": {
         "prograde": 1900,
         "radial": 0
+      },
+      "story": {
+        "text": "Mission Control wants a tidy orbit, low point clear of the ground. No guide."
       }
     }
   ],
@@ -119,5 +136,6 @@
       "Sideways speed makes it work. From this height, about 6,573 km/h (1,826 m/s) gives a perfect circle.",
       "Too slow and the path dips into the ground. Faster and it stretches out."
     ]
-  }
+  },
+  "skill": "orbit"
 }

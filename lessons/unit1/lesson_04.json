@@ -26,7 +26,10 @@
         "prograde": 2000,
         "radial": 0
       },
-      "hint": "Watch the two markers."
+      "hint": "Watch the two markers.",
+      "story": {
+        "text": "Burrow-1 flies a stretched orbit. Throw faster and watch yours stretch too."
+      }
     },
     {
       "id": "u1l4b",
@@ -49,6 +52,10 @@
       "reference": {
         "prograde": 1980,
         "radial": 0
+      },
+      "story": {
+        "text": "Match the weather satellite: a high point 50 to 90 km up.",
+        "marker": "satellite"
       }
     },
     {
@@ -72,6 +79,10 @@
       "reference": {
         "prograde": 2070,
         "radial": 0
+      },
+      "story": {
+        "text": "A supply drone is parked 90 to 140 km up. Reach its height.",
+        "marker": "satellite"
       }
     },
     {
@@ -95,6 +106,10 @@
       "reference": {
         "prograde": 2200,
         "radial": 0
+      },
+      "story": {
+        "text": "Burrow-1 swings out to 150 to 250 km. Reach its far point.",
+        "marker": "station"
       }
     },
     {
@@ -118,6 +133,10 @@
       "reference": {
         "prograde": 2100,
         "radial": 0
+      },
+      "story": {
+        "text": "Time to dock with Burrow-1: a high point of 100 to 160 km and a low point above 15 km. No guide.",
+        "marker": "station"
       }
     }
   ],
@@ -132,5 +151,6 @@
       "Throwing faster from the same spot raises the apoapsis while the periapsis stays where you launched.",
       "A stretched orbit is an ellipse. A perfect circle is the special case with no stretch."
     ]
-  }
+  },
+  "skill": "ellipse"
 }

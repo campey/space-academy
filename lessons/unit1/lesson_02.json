@@ -26,7 +26,10 @@
         "prograde": 0,
         "radial": 1000
       },
-      "launch_radius": 100200.0
+      "launch_radius": 100200.0,
+      "story": {
+        "text": "Tower test. Throw straight up and watch how high the cadet climbs."
+      }
     },
     {
       "id": "u1l2b",
@@ -45,7 +48,11 @@
         "prograde": 0,
         "radial": 1400
       },
-      "launch_radius": 100200.0
+      "launch_radius": 100200.0,
+      "story": {
+        "text": "The weather balloon floats 20 km up. Get above it and wave hello!",
+        "marker": "balloon"
+      }
     },
     {
       "id": "u1l2c",
@@ -65,7 +72,11 @@
         "prograde": 0,
         "radial": 1700
       },
-      "launch_radius": 100200.0
+      "launch_radius": 100200.0,
+      "story": {
+        "text": "The relay antenna on the cloud tower needs a reboot, 40 to 70 km up.",
+        "marker": "antenna"
+      }
     },
     {
       "id": "u1l2d",
@@ -85,7 +96,11 @@
         "prograde": 0,
         "radial": 1950
       },
-      "launch_radius": 100200.0
+      "launch_radius": 100200.0,
+      "story": {
+        "text": "Mission Control wants a photo of the aurora layer, 70 to 110 km up.",
+        "marker": "camera"
+      }
     },
     {
       "id": "u1l2e",
@@ -105,7 +120,11 @@
         "prograde": 0,
         "radial": 2150
       },
-      "launch_radius": 100200.0
+      "launch_radius": 100200.0,
+      "story": {
+        "text": "Plant the flag at the edge of space, 110 to 170 km. No guide today.",
+        "marker": "flag"
+      }
     }
   ],
   "intro": {
@@ -119,5 +138,6 @@
       "Throwing harder raises the apoapsis, and it climbs fast: far more than double the height for double the speed.",
       "Heights here are measured from the ground, so a 100 km apoapsis means 100 km above the surface."
     ]
-  }
+  },
+  "skill": "apoapsis"
 }

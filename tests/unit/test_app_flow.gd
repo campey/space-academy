@@ -290,3 +290,32 @@ func test_the_last_lesson_only_offers_the_map() -> void:
 		await get_tree().process_frame
 	assert_eq(p.primary_button().text, "Back to the map")
 	assert_eq(p.leave_button(), p.primary_button())
+
+# ---- Story and memory ---------------------------------------------------------
+
+func test_the_mission_story_is_shown_with_the_level() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	m.open_lesson(0)
+	var p: LessonPlayer = m.current_player()
+	p.size = Vector2(1080, 1920)
+	await get_tree().process_frame
+	assert_eq(p.story_text(), "", "no story on the briefing card")
+	_start_first_level(p)
+	await get_tree().process_frame
+	assert_string_contains(p.story_text(), "Camp Dune")
+
+func test_attempts_are_remembered_per_skill() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	m.open_lesson(0)
+	var p: LessonPlayer = m.current_player()
+	p.size = Vector2(1080, 1920)
+	await get_tree().process_frame
+	_start_first_level(p)
+	await get_tree().process_frame
+	p.current_game().apply_reference()
+	p.current_game()._process(10.0)
+	assert_true(m.store.memory.has_skill("gravity"))
+	assert_eq(m.store.memory.attempts("gravity"), 1)
+	assert_eq(m.store.memory.correct("gravity"), 1)

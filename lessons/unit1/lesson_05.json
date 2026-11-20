@@ -35,7 +35,10 @@
           }
         ]
       },
-      "hint": "Let go of the button to check your orbit."
+      "hint": "Let go of the button to check your orbit.",
+      "story": {
+        "text": "Engine check. Hold prograde and watch the orbit grow."
+      }
     },
     {
       "id": "u1l5b",
@@ -66,6 +69,10 @@
             "duration": 7
           }
         ]
+      },
+      "story": {
+        "text": "The relay beacon sits 60 km up. Burn prograde to lift your far side up to it.",
+        "marker": "satellite"
       }
     },
     {
@@ -98,6 +105,10 @@
             "duration": 12.5
           }
         ]
+      },
+      "story": {
+        "text": "Burrow-1 orbits at 80 to 120 km. Burn to rendezvous with it.",
+        "marker": "station"
       }
     },
     {
@@ -130,6 +141,10 @@
             "duration": 2.3
           }
         ]
+      },
+      "story": {
+        "text": "Landing approach: burn retrograde to drop your low point to 3 to 15 km.",
+        "marker": "flag"
       }
     },
     {
@@ -162,6 +177,10 @@
             "duration": 8.7
           }
         ]
+      },
+      "story": {
+        "text": "The deep relay is at 150 to 200 km. No guide, trust your feel.",
+        "marker": "satellite"
       }
     }
   ],
@@ -176,5 +195,6 @@
       "A prograde burn raises the opposite side of your orbit, the apoapsis. A retrograde burn lowers it.",
       "A small speed change moves the orbit a lot: about +454 km/h (+126 m/s) lifted the far side from 20 km to 60 km."
     ]
-  }
+  },
+  "skill": "burns"
 }

@@ -155,7 +155,7 @@ func _draw() -> void:
 	var view := _view()
 	SceneDraw.background(self, size, _stars)
 	SceneDraw.planet(self, view, level)
-	SceneDraw.goal_markers(self, view, level)
+	SceneDraw.goal_and_story(self, view, level)
 	var origin := view.to_screen(LevelSim.start_pos(level))
 	var mu: float = level.planet.mu
 	var radius: float = level.planet.radius

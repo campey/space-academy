@@ -25,6 +25,9 @@
       "reference": {
         "prograde": 2700,
         "radial": 0
+      },
+      "story": {
+        "text": "Launch pad. Throw as hard as you can."
       }
     },
     {
@@ -43,6 +46,9 @@
       "reference": {
         "prograde": 2700,
         "radial": 0
+      },
+      "story": {
+        "text": "A probe is leaving for the asteroid belt. Throw the cadet fast enough to never come back."
       }
     },
     {
@@ -61,6 +67,10 @@
       "reference": {
         "prograde": 2800,
         "radial": 0
+      },
+      "story": {
+        "text": "Deep-space probe pickup. Escape the planet's pull.",
+        "marker": "satellite"
       }
     },
     {
@@ -79,6 +89,9 @@
       "reference": {
         "prograde": 2650,
         "radial": 0
+      },
+      "story": {
+        "text": "The launch window is narrow. Power carefully."
       }
     },
     {
@@ -97,6 +110,9 @@
       "reference": {
         "prograde": 2750,
         "radial": 0
+      },
+      "story": {
+        "text": "Fly to the next star. No guide this time."
       }
     }
   ],
@@ -111,5 +127,6 @@
       "From this height it is about 9,295 km/h (2,582 m/s), roughly 1.41 times the speed of a circular orbit.",
       "Below it you stay bound: you fall back or you orbit. Above it the path never closes."
     ]
-  }
+  },
+  "skill": "escape"
 }

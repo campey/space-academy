@@ -36,7 +36,7 @@ static func load_all(dir_path: String) -> Dictionary:
 
 static func validate(lesson: Dictionary) -> Array:
 	var errs: Array = []
-	for key in ["id", "order", "title", "card", "intro", "recap", "levels"]:
+	for key in ["id", "order", "title", "skill", "card", "intro", "recap", "levels"]:
 		if not lesson.has(key):
 			errs.append("lesson missing '%s'" % key)
 	if not errs.is_empty():
@@ -86,6 +86,12 @@ static func _validate_level(lv: Dictionary, id: String) -> Array:
 	if not lv.control in CONTROLS:
 		errs.append("%s: unknown control '%s'" % [id, lv.control])
 		return errs
+	if lv.has("story"):
+		var story = lv.story
+		if typeof(story) != TYPE_DICTIONARY or typeof(story.get("text")) != TYPE_STRING or story.text.strip_edges() == "":
+			errs.append("%s: story needs some text" % id)
+		elif story.has("marker") and story.marker != "" and not MarkerArt.is_known(story.marker):
+			errs.append("%s: unknown story marker '%s'" % [id, story.marker])
 	if lv.has("preview") and not lv.preview in PREVIEWS:
 		errs.append("%s: unknown preview '%s'" % [id, lv.preview])
 	if typeof(lv.goals) != TYPE_ARRAY or lv.goals.is_empty():

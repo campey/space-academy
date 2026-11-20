@@ -50,6 +50,12 @@ static func goal_markers(ci: CanvasItem, view: WorldView, level: Dictionary) -> 
 				ci.draw_arc(view.center, planet_r * view.scale + 6.0, a0, a1, 24, Palette.GOOD, 14.0, true)
 
 
+## The goal rings plus the story prop (crate, base, station...) the mission is about.
+static func goal_and_story(ci: CanvasItem, view: WorldView, level: Dictionary) -> void:
+	goal_markers(ci, view, level)
+	MarkerArt.draw(ci, view, level)
+
+
 static func path(ci: CanvasItem, view: WorldView, pts: PackedVector2Array, color: Color, width: float, upto: float = 1.0, fade: bool = false) -> void:
 	var n := pts.size()
 	var last := int(float(n - 1) * clampf(upto, 0.0, 1.0))

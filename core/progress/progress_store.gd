@@ -8,6 +8,8 @@ const VERSION := 1
 var _path: String
 var _lessons: Dictionary = {}
 var skin: String = "meerkat"
+## How well each skill is remembered (see ConceptMemory).
+var memory := ConceptMemory.new()
 
 
 func _init(path: String = "user://progress.json") -> void:
@@ -17,6 +19,7 @@ func _init(path: String = "user://progress.json") -> void:
 func load_from_disk() -> void:
 	_lessons = {}
 	skin = "meerkat"
+	memory = ConceptMemory.new()
 	if not FileAccess.file_exists(_path):
 		return
 	var text := FileAccess.get_file_as_string(_path)
@@ -26,6 +29,8 @@ func load_from_disk() -> void:
 		_back_up_corrupt()
 		return
 	skin = str(parsed.get("skin", "meerkat"))
+	if typeof(parsed.get("memory")) == TYPE_DICTIONARY:
+		memory.from_dict(parsed.memory)
 	for id in parsed.lessons:
 		_lessons[str(id)] = clampi(int(parsed.lessons[id]), 0, 3)
 
@@ -35,7 +40,7 @@ func save() -> bool:
 	if f == null:
 		push_warning("ProgressStore: cannot write %s" % _path)
 		return false
-	f.store_string(JSON.stringify({"version": VERSION, "lessons": _lessons, "skin": skin}))
+	f.store_string(JSON.stringify({"version": VERSION, "lessons": _lessons, "skin": skin, "memory": memory.to_dict()}))
 	f.close()
 	return true
 
