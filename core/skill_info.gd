@@ -11,6 +11,7 @@ const NAMES := {
 	"escape": "Escape velocity",
 	"burns": "Prograde and retrograde burns",
 	"circularise": "Circularising",
+	"adjust": "Adjusting after launch",
 }
 const REMINDERS := {
 	"gravity": "Gravity pulls every throw back down, and launch speed and angle decide where it lands.",
@@ -20,6 +21,7 @@ const REMINDERS := {
 	"escape": "Past the escape velocity, gravity can never pull you back.",
 	"burns": "Prograde burns raise the opposite side of your orbit, and retrograde burns lower it.",
 	"circularise": "Burn at an apsis to round out an orbit.",
+	"adjust": "A launch gets you close; a short burn afterwards trims the orbit onto the target.",
 }
 
 

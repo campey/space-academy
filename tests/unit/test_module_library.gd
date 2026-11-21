@@ -13,7 +13,7 @@ func test_the_path_is_lessons_then_practice_then_review_then_a_final() -> void:
 	var kinds: Array = []
 	for n in m.nodes:
 		kinds.append(n.kind)
-	assert_eq(kinds, ["lesson", "lesson", "lesson", "practice", "lesson", "lesson", "practice", "lesson", "lesson", "review", "final"])
+	assert_eq(kinds, ["lesson", "lesson", "lesson", "practice", "lesson", "lesson", "practice", "lesson", "lesson", "lesson", "review", "final"])
 
 func test_every_lesson_appears_once_in_order() -> void:
 	var m := ModuleLibrary.load_module("res://lessons/unit1", _lessons())
@@ -21,7 +21,7 @@ func test_every_lesson_appears_once_in_order() -> void:
 	for n in m.nodes:
 		if n.kind == "lesson":
 			ids.append(n.id)
-	assert_eq(ids, ["u1l1", "u1l2", "u1l3", "u1l4", "u1l5", "u1l6", "u1l7"])
+	assert_eq(ids, ["u1l1", "u1l2", "u1l3", "u1l4", "u1l5", "u1l6", "u1l7", "u1l8"])
 
 func test_node_ids_are_unique() -> void:
 	var m := ModuleLibrary.load_module("res://lessons/unit1", _lessons())

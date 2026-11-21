@@ -15,6 +15,8 @@ var _thrust := 0
 var _locked := false
 var _orbiting := false
 var _burned := false
+var _aiming := false  # true while a subclass is still aiming a launch
+var _bar: HBoxContainer
 var _burn_dir := 0
 var _burn_time := 0.0
 var history := AttemptLog.new()
@@ -37,6 +39,7 @@ func _ready() -> void:
 	bar.offset_bottom = -16.0
 	bar.add_theme_constant_override("separation", 12)
 	add_child(bar)
+	_bar = bar
 	_btn_retro = _make_button(bar, "RETROGRADE")
 	_btn_pro = _make_button(bar, "PROGRADE")
 	_btn_warp = _make_button(bar, "Warp x1")
@@ -88,7 +91,7 @@ func apply_reference() -> void:
 
 ## Start a burn: +1 prograde, -1 retrograde.
 func begin_thrust(dir: int) -> void:
-	if _locked:
+	if _locked or _aiming:
 		return
 	_thrust = dir
 	_burn_dir = dir
@@ -106,7 +109,7 @@ func end_thrust() -> void:
 
 
 func check_orbit() -> void:
-	if _locked:
+	if _locked or _aiming:
 		return
 	_locked = true
 	_thrust = 0
@@ -135,6 +138,7 @@ func _log_attempt(result: Dictionary, passed: bool) -> void:
 	if _burn_time > 0.0:
 		dv = float(level.burn_accel) * _burn_time * (1.0 if _burn_dir > 0 else -1.0)
 		label = "%s %.1f s  %s" % ["Prograde" if _burn_dir > 0 else "Retrograde", _burn_time, Units.delta_v_text(dv)]
+	label = _attempt_prefix() + label
 	var path := OrbitMath.preview_points(level.planet.mu, level.planet.radius, _pos, _vel)
 	history.add(label, path, {"dv": dv, "burn_time": _burn_time})
 	history.resolve_last(AttemptLog.describe(result), passed)
@@ -162,7 +166,7 @@ func _cycle_warp() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if level.is_empty() or (_locked and not _orbiting):
+	if level.is_empty() or _aiming or (_locked and not _orbiting):
 		return
 	# Once the objective is met the orbit keeps going, at top warp, for effect.
 	var thrust := 0 if _locked else _thrust
@@ -189,6 +193,8 @@ func _process(delta: float) -> void:
 
 ## Jetpack sparks while burning, a celebration after a pass, dazed after a miss.
 func _desired_anim() -> String:
+	if _aiming:
+		return "idle"
 	if _locked:
 		if history.entries.is_empty() or not history.entries.back().passed:
 			return "hit"
@@ -196,8 +202,21 @@ func _desired_anim() -> String:
 	return "move" if _thrust != 0 else "idle"
 
 
+## What a subclass adds to every log line, e.g. the launch that came first.
+func _attempt_prefix() -> String:
+	return ""
+
+
+## Drawn instead of the burn view while a subclass is aiming (does nothing here).
+func _draw_aim() -> void:
+	pass
+
+
 func _draw() -> void:
 	if level.is_empty():
+		return
+	if _aiming:
+		_draw_aim()
 		return
 	var view := WorldView.fit(size - Vector2(0, 200), _view_radius)
 	SceneDraw.background(self, size, _stars)
@@ -225,8 +244,8 @@ func _draw() -> void:
 	SceneDraw.text(self, at + dir * 134.0, "PRO", 22, Palette.GOOD)
 	var el := OrbitMath.elements(mu, _pos, _vel)
 	SceneDraw.text(self, Vector2(24, 44), "T+ %d s    Speed %s" % [roundi(_time), Units.speed_text(_vel.length())], 30)
-	if level.preview != "off":
-		SceneDraw.text(self, Vector2(24, 84), "Highest %s    Lowest %s" % [_alt(el.apoapsis - radius), _alt(el.periapsis - radius)], 28, Palette.MUTED)
+	# A gauge of the orbit you have right now (not a prediction), so it is always shown.
+	SceneDraw.text(self, Vector2(24, 84), "Highest %s    Lowest %s" % [_alt(el.apoapsis - radius), _alt(el.periapsis - radius)], 28, Palette.MUTED)
 	SceneDraw.history_panel(self, history, 140.0)
 
 

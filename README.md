@@ -4,8 +4,8 @@ Short mini-games that teach Kitten Space Agency's mechanics one at a time, in th
 style of Duolingo's chess lessons. **MEER**kit = Mobile Education, Exploration and
 Rocketry; **KIT** = Knowledge, Instruction and Training.
 
-Godot 4.4 (GDScript). Unit 1 (Orbital basics) is playable: 7 lessons, 35 levels,
-a slingshot mini-game and a burn mini-game. Design: `docs/superpowers/specs/`.
+Godot 4.4 (GDScript). Unit 1 (Orbital basics) is playable: 8 lessons, 40 levels,
+a slingshot mini-game, a burn mini-game and a launch-then-burn mini-game. Design: `docs/superpowers/specs/`.
 
 | Map | Slingshot | Naming card | Burn |
 | --- | --- | --- | --- |
@@ -61,6 +61,16 @@ from `core/level/level_templates.gd` (a seeded generator that makes varied, stor
 always-solvable levels per skill), so they differ every time. Review picks the skills the
 player remembers least (`core/concept_memory.gd`). Skills without a template yet
 (circularise) are left out of generated nodes.
+
+## Playtesting without a device
+
+There is no Android emulator in the cloud container (no KVM), so `tools/playtest.gd` plays
+the real game under a virtual display with injected touch events (taps, slingshot drags,
+burn holds, time warp, Android back) through every node, chaining through "Next lesson".
+It plays launch-then-burn missions like a person, from the on-screen gauges only. Run:
+`xvfb-run -a -s "-screen 0 540x960x24" godot --path . --rendering-driver opengl3 -s tools/playtest.gd -- <out_dir> [seed]`.
+It writes screenshots and `playtest_report.json`. It does not test the Android runtime,
+real touch feel, sensors, performance on a phone, the launcher icon or the boot splash.
 
 ## Adding a lesson
 

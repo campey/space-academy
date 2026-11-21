@@ -52,6 +52,7 @@ func _play_lesson_with_reference(m: Node, index: int) -> Array:
 		await get_tree().process_frame
 	assert_true(p.is_summary(), "lesson reaches its summary")
 	p.leave_button().pressed.emit()
+	await get_tree().process_frame  # the screen switch is deferred
 	return cards
 
 
@@ -66,16 +67,16 @@ func test_map_shows_every_node_first_unlocked_rest_locked() -> void:
 	await get_tree().process_frame
 	assert_eq(m.errors, [])
 	var buttons := _lesson_buttons(m)
-	assert_eq(buttons.size(), 11, "7 lessons, 2 practice, a review and a final")
+	assert_eq(buttons.size(), 12, "8 lessons, 2 practice, a review and a final")
 	assert_false(buttons[0].disabled)
-	for i in range(1, 11):
+	for i in range(1, 12):
 		assert_true(buttons[i].disabled, "lesson %d starts locked" % (i + 1))
 
 
 func test_every_lesson_can_be_completed_with_reference_solutions() -> void:
 	var m := _main()
 	await get_tree().process_frame
-	for i in 7:
+	for i in m.lessons.size():
 		var cards: Array = await _play_lesson_with_reference(m, i)
 		assert_eq(cards, ["Mission briefing", "New word", "What we learned"], "lesson %d cards, in order" % (i + 1))
 		assert_eq(m.store.stars(m.lessons[i].id), 3, "lesson %d earns 3 stars" % (i + 1))
@@ -213,6 +214,7 @@ func test_tapping_a_stone_previews_the_lesson_before_starting_it() -> void:
 			start = b
 	assert_not_null(start, "the preview offers Start")
 	start.pressed.emit()
+	await get_tree().process_frame  # the screen switch is deferred
 	assert_not_null(m.current_player())
 	assert_string_contains(m.current_player().title_text(), "Yeet")
 
@@ -343,6 +345,7 @@ func test_a_practice_node_can_be_played_and_saves_stars_and_memory() -> void:
 		await get_tree().process_frame
 	assert_eq(cards, ["Mission briefing", "What we learned"], "no naming card in practice")
 	p.leave_button().pressed.emit()
+	await get_tree().process_frame
 	assert_eq(m.store.stars(m.nodes[3].id), 3)
 	assert_true(m.store.memory.has_skill("orbit"))
 
@@ -362,6 +365,6 @@ func test_stones_show_p_r_and_f_for_the_extra_nodes() -> void:
 	await get_tree().process_frame
 	var stones := _lesson_buttons(m)
 	assert_eq(stones[3].text, "P")
-	assert_eq(stones[9].text, "R")
-	assert_eq(stones[10].text, "F")
+	assert_eq(stones[10].text, "R")
+	assert_eq(stones[11].text, "F")
 	assert_eq(stones[0].text, "1")

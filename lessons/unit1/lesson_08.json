@@ -1,0 +1,211 @@
+{
+  "card": {
+    "body": "Each pixel of pull changes your launch speed by about 36 km/h, too coarse for a tight target. A short burn right after launch changes your speed in tiny steps, so you can trim your orbit onto the target.",
+    "term": "Trim burn",
+    "title": "Launch, then trim",
+    "visual": "adjust"
+  },
+  "concept": "A launch gets you close; a burn finishes the job",
+  "id": "u1l8",
+  "intro": {
+    "body": "The slingshot is quick but rough. This time you launch first, then use your burn buttons to fine-tune the orbit onto a tight target. Let go of a burn button to check your orbit.",
+    "title": "Mission: launch, then adjust"
+  },
+  "levels": [
+    {
+      "burn_accel": 20.0,
+      "control": "slingshot_burn",
+      "goals": [
+        {
+          "type": "any"
+        }
+      ],
+      "hint": "Let go of a burn button to check your orbit.",
+      "id": "u1l8a",
+      "launch_radius": 120000.0,
+      "max_speed": 3000.0,
+      "phase": "play",
+      "preview": "full",
+      "prompt": "Launch, then hold a burn button and watch your orbit change.",
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "duration": 0.7,
+            "start": 0.0
+          }
+        ],
+        "prograde": 2080.0,
+        "radial": 0.0
+      },
+      "skill": "adjust",
+      "story": {
+        "text": "Practice run on the platform. Launch, then fire a short burn and see what it does to your orbit."
+      }
+    },
+    {
+      "burn_accel": 20.0,
+      "control": "slingshot_burn",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "max": 100000.0,
+          "min": 80000.0,
+          "type": "apoapsis_alt_between"
+        }
+      ],
+      "id": "u1l8b",
+      "launch_radius": 120000.0,
+      "max_speed": 3000.0,
+      "phase": "play",
+      "preview": "full",
+      "prompt": "Launch, then burn to put your high point within 10 km of 90 km.",
+      "reference": {
+        "plan": [
+          {
+            "dir": "retrograde",
+            "duration": 0.9,
+            "start": 0.0
+          }
+        ],
+        "prograde": 2040.0,
+        "radial": 0.0
+      },
+      "skill": "adjust",
+      "story": {
+        "marker": "station",
+        "text": "Burrow-1 holds a loose orbit at 90 km. Launch, then burn to match its height."
+      }
+    },
+    {
+      "burn_accel": 20.0,
+      "control": "slingshot_burn",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "max": 144000.0,
+          "min": 136000.0,
+          "type": "apoapsis_alt_between"
+        }
+      ],
+      "id": "u1l8c",
+      "launch_radius": 120000.0,
+      "max_speed": 3000.0,
+      "phase": "apply",
+      "preview": "fading",
+      "prompt": "Launch, then burn to put your high point between 136 and 144 km.",
+      "reference": {
+        "plan": [
+          {
+            "dir": "retrograde",
+            "duration": 0.6,
+            "start": 0.0
+          }
+        ],
+        "prograde": 2120.0,
+        "radial": 0.0
+      },
+      "skill": "adjust",
+      "story": {
+        "marker": "station",
+        "text": "Burrow-1 holds a tight orbit at 140 km. Launch, then trim your orbit with a burn to match its height."
+      }
+    },
+    {
+      "burn_accel": 20.0,
+      "control": "slingshot_burn",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "type": "eccentricity_below",
+          "value": 0.06
+        },
+        {
+          "max": 83000.0,
+          "min": 67000.0,
+          "type": "apoapsis_alt_between"
+        }
+      ],
+      "hint": "Use time warp to reach the high point, then burn prograde.",
+      "id": "u1l8d",
+      "launch_radius": 120000.0,
+      "max_speed": 3000.0,
+      "phase": "apply",
+      "preview": "fading",
+      "prompt": "Launch to 75 km, then circularise there: eccentricity under 0.06.",
+      "reference": {
+        "plan": [
+          {
+            "dir": "prograde",
+            "duration": 7.5,
+            "start": 278.47
+          }
+        ],
+        "prograde": 1990.0,
+        "radial": 0.0
+      },
+      "skill": "adjust",
+      "story": {
+        "marker": "station",
+        "text": "Burrow-1 is in a round orbit at 75 km. Launch up to it, then burn at the high point to join it."
+      }
+    },
+    {
+      "burn_accel": 20.0,
+      "control": "slingshot_burn",
+      "goals": [
+        {
+          "type": "outcome_is",
+          "value": "orbit"
+        },
+        {
+          "max": 103000.0,
+          "min": 97000.0,
+          "type": "apoapsis_alt_between"
+        }
+      ],
+      "id": "u1l8e",
+      "launch_radius": 120000.0,
+      "max_speed": 3000.0,
+      "phase": "repack",
+      "preview": "off",
+      "prompt": "Launch, then burn to put your high point between 97 and 103 km.",
+      "reference": {
+        "plan": [
+          {
+            "dir": "retrograde",
+            "duration": 0.4,
+            "start": 0.0
+          }
+        ],
+        "prograde": 2050.0,
+        "radial": 0.0
+      },
+      "skill": "adjust",
+      "story": {
+        "marker": "station",
+        "text": "Burrow-1 holds a tight orbit at 100 km. Launch, then trim your orbit with a burn to match its height."
+      }
+    }
+  ],
+  "order": 8,
+  "recap": {
+    "points": [
+      "A slingshot launch is quick but coarse: about 36 km/h for every pixel of pull.",
+      "A short burn after launch trims your speed in tiny steps, so the orbit lands on the target.",
+      "To reach a round orbit at a new height, launch up to that height, then burn prograde at the high point."
+    ],
+    "title": "Launch, then adjust"
+  },
+  "skill": "adjust",
+  "title": "Adjust after launch"
+}

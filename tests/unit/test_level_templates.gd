@@ -9,9 +9,9 @@ func _check(level: Dictionary) -> bool:
 
 
 func test_every_skill_has_a_template() -> void:
-	for skill in ["gravity", "apoapsis", "orbit", "ellipse", "escape", "burns"]:
+	for skill in ["gravity", "apoapsis", "orbit", "ellipse", "escape", "burns", "circularise", "adjust"]:
 		assert_true(LevelTemplates.has_template(skill), skill)
-	assert_false(LevelTemplates.has_template("circularise"), "not built yet")
+	assert_false(LevelTemplates.has_template("nonsense"))
 
 func test_every_generated_level_is_solvable() -> void:
 	for skill in LevelTemplates.SKILLS:
@@ -81,3 +81,54 @@ func test_escape_references_stay_within_the_power_limit() -> void:
 func test_ids_are_unique_per_skill_and_seed() -> void:
 	assert_ne(LevelTemplates.make("orbit", 1, false).id, LevelTemplates.make("orbit", 2, false).id)
 	assert_ne(LevelTemplates.make("orbit", 1, false).id, LevelTemplates.make("ellipse", 1, false).id)
+
+
+# ---- Circularise and adjust-after-launch ------------------------------------------
+
+func test_circularise_levels_start_near_an_apsis_with_one_planned_burn() -> void:
+	for s in 25:
+		var lv := LevelTemplates.make("circularise", s, false)
+		assert_eq(lv.control, "burn")
+		assert_eq(lv.reference.plan.size(), 1)
+		assert_gt(lv.start.radius, 100000.0)
+		var el := OrbitMath.elements(4.0e11, LevelSim.start_pos(lv), LevelSim.start_velocity(lv))
+		assert_true(el.bound, "starts in a real orbit")
+		assert_gte(el.periapsis, 105000.0, "and not one that scrapes the ground")
+
+func test_circularise_needs_the_burn_at_the_right_place() -> void:
+	# Burning at the very start (far from the apsis) must not pass.
+	var failures := 0
+	for s in 20:
+		var lv := LevelTemplates.make("circularise", s, false)
+		var plan: Dictionary = lv.reference.plan[0].duplicate()
+		plan.start = 0.0
+		var end := LevelSim.simulate_burn(lv, [plan])
+		if not GoalEvaluator.check(lv.goals, LevelSim.evaluate_state(lv, end.pos, end.vel)):
+			failures += 1
+	assert_gte(failures, 15, "timing matters: an early burn usually misses")
+
+func test_adjust_levels_use_the_two_phase_control() -> void:
+	for s in 20:
+		var lv := LevelTemplates.make("adjust", s, false)
+		assert_eq(lv.control, "slingshot_burn")
+		assert_true(lv.reference.has("plan") and lv.reference.has("prograde"))
+		assert_lte(Vector2(lv.reference.prograde, lv.reference.radial).length(), lv.max_speed)
+
+func test_launching_alone_never_passes_an_adjust_level() -> void:
+	for hard in [false, true]:
+		for s in 40:
+			var lv := LevelTemplates.make("adjust", s, hard)
+			var launch := LevelSim.velocity_from(lv.reference.prograde, lv.reference.radial)
+			var res := LevelSim.evaluate_state(lv, LevelSim.start_pos(lv), launch)
+			assert_false(GoalEvaluator.check(lv.goals, res), "seed %d: the burn must be needed" % s)
+
+func test_adjust_comes_in_both_flavours() -> void:
+	var kinds := {}
+	for s in 40:
+		var lv := LevelTemplates.make("adjust", s, false)
+		var has_ecc := false
+		for g in lv.goals:
+			if g.type == "eccentricity_below":
+				has_ecc = true
+		kinds["transfer" if has_ecc else "nudge"] = true
+	assert_eq(kinds.size(), 2, "a trim burn and a transfer-and-circularise")

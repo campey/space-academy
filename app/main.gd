@@ -38,7 +38,9 @@ func show_map() -> void:
 	_map = LessonMap.new()
 	add_child(_map)
 	_map.build(branding, {"title": module_title, "nodes": nodes}, store, store.skin, errors)
-	_map.lesson_selected.connect(open_node)
+	# Switching screens frees the screen holding the button that was just pressed,
+	# so it is deferred until that button has finished handling its press.
+	_map.lesson_selected.connect(func(i: int): open_node.call_deferred(i))
 	_map.skin_toggled.connect(_toggle_skin)
 
 
@@ -59,7 +61,7 @@ func open_node(index: int) -> void:
 	_player = LessonPlayer.new()
 	add_child(_player)
 	_player.start(lesson, store.skin, index + 1 < nodes.size())
-	_player.closed.connect(show_map)
+	_player.closed.connect(func(): show_map.call_deferred())
 	_player.attempt_scored.connect(_on_attempt_scored)
 	_player.lesson_completed.connect(_on_lesson_completed)
 
@@ -81,9 +83,9 @@ func _on_lesson_completed(lesson_id: String, stars: int, go_next: bool) -> void:
 	store.save()
 	var next := _open_index + 1
 	if go_next and next < nodes.size():
-		open_node(next)
+		open_node.call_deferred(next)
 	else:
-		show_map()
+		show_map.call_deferred()
 
 
 ## The Android back button: leave a lesson for the map. Returns false when
@@ -103,7 +105,7 @@ func _notification(what: int) -> void:
 func _toggle_skin() -> void:
 	store.skin = "kitten" if store.skin == "meerkat" else "meerkat"
 	store.save()
-	show_map()
+	show_map.call_deferred()
 
 
 func _free_screens() -> void:

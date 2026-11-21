@@ -4,7 +4,7 @@ extends RefCounted
 
 const PHASE_ORDER := ["play", "apply", "repack"]
 const PREVIEWS := ["full", "fading", "off"]
-const CONTROLS := ["slingshot", "burn"]
+const CONTROLS := ["slingshot", "burn", "slingshot_burn"]
 
 
 ## Returns { lessons: Array[Dictionary] (sorted, defaults applied), errors: Array[String] }.
@@ -107,22 +107,37 @@ static func validate_level(lv: Dictionary) -> Array:
 		for g in lv.goals:
 			errs.append_array(_validate_goal(g, id))
 	if lv.control == "slingshot":
-		if not (lv.reference.has("prograde") and lv.reference.has("radial")):
-			errs.append("%s: slingshot reference needs prograde and radial" % id)
-		else:
-			var max_speed: float = lv.get("max_speed", LevelSim.LEVEL_DEFAULTS.max_speed)
-			if Vector2(lv.reference.prograde, lv.reference.radial).length() > max_speed:
-				errs.append("%s: reference speed exceeds max_speed" % id)
+		errs.append_array(_validate_launch(lv, id))
+	elif lv.control == "slingshot_burn":
+		errs.append_array(_validate_launch(lv, id))
+		errs.append_array(_validate_burns(lv, id, false))
 	else:
-		if not lv.has("start") or not lv.has("burn_accel"):
-			errs.append("%s: burn level needs start and burn_accel" % id)
-		if not lv.reference.has("plan") or typeof(lv.reference.plan) != TYPE_ARRAY or lv.reference.plan.is_empty():
-			errs.append("%s: burn reference needs a plan" % id)
-		else:
-			for b in lv.reference.plan:
-				for key in ["dir", "start", "duration"]:
-					if not b.has(key):
-						errs.append("%s: burn plan entry missing '%s'" % [id, key])
+		errs.append_array(_validate_burns(lv, id, true))
+	return errs
+
+
+static func _validate_launch(lv: Dictionary, id: String) -> Array:
+	var errs: Array = []
+	if not (lv.reference.has("prograde") and lv.reference.has("radial")):
+		errs.append("%s: reference needs prograde and radial" % id)
+	else:
+		var max_speed: float = lv.get("max_speed", LevelSim.LEVEL_DEFAULTS.max_speed)
+		if Vector2(lv.reference.prograde, lv.reference.radial).length() > max_speed:
+			errs.append("%s: reference speed exceeds max_speed" % id)
+	return errs
+
+
+static func _validate_burns(lv: Dictionary, id: String, needs_start: bool) -> Array:
+	var errs: Array = []
+	if not lv.has("burn_accel") or (needs_start and not lv.has("start")):
+		errs.append("%s: burn level needs %s" % [id, "start and burn_accel" if needs_start else "burn_accel"])
+	if not lv.reference.has("plan") or typeof(lv.reference.plan) != TYPE_ARRAY or lv.reference.plan.is_empty():
+		errs.append("%s: burn reference needs a plan" % id)
+	else:
+		for b in lv.reference.plan:
+			for key in ["dir", "start", "duration"]:
+				if not b.has(key):
+					errs.append("%s: burn plan entry missing '%s'" % [id, key])
 	return errs
 
 

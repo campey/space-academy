@@ -87,7 +87,7 @@ func apply_reference() -> void:
 
 
 func pull_to_velocity(pull: Vector2) -> Vector2:
-	return -pull.limit_length(MAX_PULL_PX) / MAX_PULL_PX * float(level.max_speed)
+	return LevelSim.pull_to_velocity(pull, MAX_PULL_PX, float(level.max_speed))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -185,23 +185,9 @@ func _draw() -> void:
 			draw_line(origin + lift + Vector2(-26, 8), at, Palette.ACCENT, 5.0, true)
 			draw_line(origin + lift + Vector2(26, 8), at, Palette.ACCENT, 5.0, true)
 			Mascot.draw_at(self, at, ms, skin, _anim, _anim_t)
-			_draw_angle_gauge(origin, vel)
+			SceneDraw.angle_gauge(self, origin, vel)
 			SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %s" % [roundi(LevelSim.launch_angle_deg(vel)), Units.speed_text(vel.length())], 32)
 		State.FLYING, State.DONE:
 			SceneDraw.path(self, view, _flight, Color(1, 1, 1, 0.45), 2.0, 1.0 if _orbiting else _flight_t)
 			Mascot.draw_at(self, view.to_screen(meerkat_position()), ms, skin, _anim, _anim_t)
 	SceneDraw.history_panel(self, history, 100.0)
-
-
-## A dashed horizon through the launch point and an arc up to the launch direction.
-func _draw_angle_gauge(origin: Vector2, vel: Vector2) -> void:
-	var reach := 150.0
-	for i in 8:
-		var x0 := -reach + i * (2.0 * reach / 8.0)
-		if i % 2 == 0:
-			draw_line(origin + Vector2(x0, 0), origin + Vector2(x0 + reach / 4.0, 0), Color(1, 1, 1, 0.5), 2.0)
-	var ang := LevelSim.launch_angle_deg(vel)
-	var screen_ang := -deg_to_rad(ang)
-	draw_arc(origin, 90.0, minf(0.0, screen_ang), maxf(0.0, screen_ang), 24, Palette.ACCENT, 4.0, true)
-	var mid := Vector2.from_angle(screen_ang * 0.5) * 118.0
-	SceneDraw.text(self, origin + mid + Vector2(-6, 8), "%d°" % roundi(ang), 26, Palette.ACCENT)

@@ -7,7 +7,7 @@ extends RefCounted
 ## returns a level, and retries with a different draw if it ever does not.
 ## The same (skill, seed, hard) always gives the same level.
 
-const SKILLS := ["gravity", "apoapsis", "orbit", "ellipse", "escape", "burns"]
+const SKILLS := ["gravity", "apoapsis", "orbit", "ellipse", "escape", "burns", "circularise", "adjust"]
 const PLANET := 100000.0
 const MU := 4.0e11
 const SURFACE := 100200.0
@@ -32,6 +32,8 @@ static func make(skill: String, seed_value: int, hard: bool = false) -> Dictiona
 			"ellipse": lv = _ellipse(rng, hard)
 			"escape": lv = _escape(rng, hard)
 			"burns": lv = _burns(rng, hard)
+			"circularise": lv = _circularise(rng, hard)
+			"adjust": lv = _adjust(rng, hard)
 			_: lv = {}
 		if lv.is_empty():
 			continue
@@ -169,6 +171,114 @@ static func _burns(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
 			lv["story"] = {"text": "Burrow-1 is parked at %d to %d km. Burn to rendezvous with it." % [lo, hi], "marker": "station"}
 		else:
 			lv["story"] = {"text": "The relay beacon sits at %d to %d km. Burn prograde to reach it." % [lo, hi], "marker": "satellite"}
+	return lv
+
+
+# ---- Circularise -----------------------------------------------------------------
+
+## Start a little before an apsis of an elliptical orbit; burn there to round it.
+## Timing matters: burning far from the apsis leaves the orbit stretched.
+static func _circularise(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
+	var at_apoapsis := rng.randf() < 0.6
+	var rp := snappedf(rng.randf_range(106000.0, 111000.0), 1000.0)
+	var ra := snappedf(rng.randf_range(170000.0, 220000.0), 5000.0)
+	var tau := snappedf(rng.randf_range(40.0, 60.0), 5.0)
+	var r_burn := ra if at_apoapsis else rp
+	var a := (rp + ra) * 0.5
+	var v_at_apsis := sqrt(MU * (2.0 / r_burn - 1.0 / a))
+	var dv := absf(sqrt(MU / r_burn) - v_at_apsis)
+	var duration := snappedf(dv / BURN_ACCEL, 0.1)
+	var lv := {"control": "burn", "burn_accel": BURN_ACCEL,
+		"start": _apsis_start(rp, ra, at_apoapsis, tau),
+		"reference": {"plan": [{"dir": "prograde" if at_apoapsis else "retrograde",
+			"start": snappedf(tau - duration * 0.5, 0.01), "duration": duration}]}}
+	var threshold := 0.03 if hard else 0.05
+	lv["goals"] = [{"type": "eccentricity_below", "value": threshold}]
+	lv["prompt"] = "Circularise: eccentricity under %.2f." % threshold
+	if at_apoapsis:
+		lv["story"] = {"text": "Match Burrow-1's neat circular orbit. Burn prograde at the high point.", "marker": "station"}
+	else:
+		lv["goals"].append({"type": "periapsis_alt_at_least", "value": 5000.0})
+		lv["story"] = {"text": "Come in low: burn retrograde at the low point to park at the base's orbit.", "marker": "base"}
+	return lv
+
+
+## The state `tau` seconds before an apsis of the orbit with periapsis rp and
+## apoapsis ra, in the burn game's frame (start above the planet, prograde to the right).
+static func _apsis_start(rp: float, ra: float, at_apoapsis: bool, tau: float) -> Dictionary:
+	var r := ra if at_apoapsis else rp
+	var a := (rp + ra) * 0.5
+	var pos := Vector2(0.0, -r)
+	var vel := Vector2(sqrt(MU * (2.0 / r - 1.0 / a)), 0.0)
+	var remaining := tau
+	while remaining > 1e-6:
+		var dt := minf(0.5, remaining)
+		var s := OrbitMath.step(MU, pos, vel, -dt)  # time runs backwards
+		pos = s.pos
+		vel = s.vel
+		remaining -= dt
+	var ang := atan2(pos.x, -pos.y)
+	var c := cos(ang)
+	var sn := sin(ang)
+	return {"radius": snappedf(pos.length(), 0.1),
+		"prograde": snappedf(vel.x * c + vel.y * sn, 0.01),
+		"radial": snappedf(-(-vel.x * sn + vel.y * c), 0.01)}
+
+
+# ---- Adjust after launch -------------------------------------------------------------
+
+## Launch with the slingshot, then fix the orbit with a burn. The launch alone is
+## built to miss, so the burn is always needed.
+static func _adjust(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
+	if rng.randf() < 0.5:
+		return _adjust_nudge(rng, hard)
+	return _adjust_transfer(rng, hard)
+
+
+## A launch a little off target; a short burn right away trims the high point into a tight band.
+static func _adjust_nudge(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
+	var target := snappedf(rng.randf_range(70000.0, 150000.0), 5000.0)
+	var band := 3000.0 if hard else 4000.0
+	var miss := band * rng.randf_range(1.7, 2.5) * (1.0 if rng.randf() < 0.5 else -1.0)
+	var p0 := snappedf(_burn_speed(PLATFORM, PLANET + target + miss), 10.0)
+	var lv := {"control": "slingshot_burn", "max_speed": 3000.0, "burn_accel": BURN_ACCEL}
+	var launch_apo: float = _evaluate(lv.merged({"reference": {"prograde": p0, "radial": 0.0}}), [{"type": "any"}]).apoapsis_alt
+	if absf(launch_apo - target) < band * 1.3:
+		return {}  # the launch alone would pass: draw again
+	var dv := _burn_speed(PLATFORM, PLANET + target) - p0
+	lv["reference"] = {"prograde": p0, "radial": 0.0,
+		"plan": [{"dir": "prograde" if dv > 0.0 else "retrograde", "start": 0.0, "duration": snappedf(absf(dv) / BURN_ACCEL, 0.1)}]}
+	var lo := roundi((target - band) / 1000.0)
+	var hi := roundi((target + band) / 1000.0)
+	lv["goals"] = [{"type": "outcome_is", "value": "orbit"}, {"type": "apoapsis_alt_between", "min": target - band, "max": target + band}]
+	lv["prompt"] = "Launch, then burn to put your high point between %d and %d km." % [lo, hi]
+	lv["story"] = {"text": "Burrow-1 holds a tight orbit at %d km. Launch, then trim your orbit with a burn to match its height." % roundi(target / 1000.0), "marker": "station"}
+	return lv
+
+
+## A launch up to the station's height; at the top, burn to round the orbit.
+static func _adjust_transfer(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
+	var target := snappedf(rng.randf_range(70000.0, 110000.0), 5000.0)
+	var p0 := snappedf(_burn_speed(PLATFORM, PLANET + target), 10.0)
+	var lv := {"control": "slingshot_burn", "max_speed": 3000.0, "burn_accel": BURN_ACCEL}
+	var start := Vector2(0.0, -PLATFORM)
+	var launch := Vector2(p0, 0.0)
+	var el := OrbitMath.elements(MU, start, launch)
+	if not el.bound:
+		return {}
+	var ra: float = el.apoapsis
+	var a: float = el.semi_major_axis
+	var half_period := PI * sqrt(a * a * a / MU)
+	var dv := sqrt(MU / ra) - sqrt(MU * (2.0 / ra - 1.0 / a))
+	var duration := snappedf(dv / BURN_ACCEL, 0.1)
+	lv["reference"] = {"prograde": p0, "radial": 0.0,
+		"plan": [{"dir": "prograde", "start": snappedf(half_period - duration * 0.5, 0.01), "duration": duration}]}
+	var band := 6000.0 if hard else 8000.0
+	var threshold := 0.04 if hard else 0.06
+	lv["goals"] = [{"type": "outcome_is", "value": "orbit"}, {"type": "eccentricity_below", "value": threshold},
+		{"type": "apoapsis_alt_between", "min": target - band, "max": target + band}]
+	lv["prompt"] = "Launch to %d km, then circularise there: eccentricity under %.2f." % [roundi(target / 1000.0), threshold]
+	lv["story"] = {"text": "Burrow-1 is in a round orbit at %d km. Launch up to it, then burn at the high point to join it." % roundi(target / 1000.0), "marker": "station"}
 	return lv
 
 

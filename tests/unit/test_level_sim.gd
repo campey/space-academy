@@ -140,3 +140,51 @@ func test_a_level_can_set_its_own_top_warp() -> void:
 	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
 	var steps := LevelSim.warp_steps(_burn_level({"prograde": vc, "radial": 0.0}, [], {"warp_max": 20.0}))
 	assert_eq(steps[steps.size() - 1], 20.0)
+
+
+# ---- Launch then burn --------------------------------------------------------------
+
+func _adjust_level() -> Dictionary:
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	return LevelSim.with_defaults({"id": "a", "phase": "apply", "control": "slingshot_burn", "prompt": "p",
+		"goals": [{"type": "any"}], "burn_accel": 20.0, "max_speed": 3000.0,
+		"reference": {"prograde": vc + 100.0, "radial": 0.0, "plan": [{"dir": "retrograde", "start": 0.0, "duration": 2.0}]}})
+
+func test_a_reference_launch_then_burn_is_applied_in_order() -> void:
+	var l := _adjust_level()
+	var launch := LevelSim.velocity_from(l.reference.prograde, 0.0)
+	var no_burn := LevelSim.evaluate_state(l, LevelSim.start_pos(l), launch)
+	var with_burn := LevelSim.evaluate_reference(l)
+	assert_lt(with_burn.apoapsis_alt, no_burn.apoapsis_alt, "the retrograde burn lowered the apoapsis")
+
+func test_simulate_burn_from_starts_where_it_is_told() -> void:
+	var l := _adjust_level()
+	var pos := Vector2(0, -150000.0)
+	var vel := Vector2(1500.0, 0.0)
+	var end := LevelSim.simulate_burn_from(l, pos, vel, [{"dir": "prograde", "start": 0.0, "duration": 1.0}])
+	assert_gt(end.vel.length(), 1500.0 + 15.0)
+
+func test_coasting_in_big_steps_matches_fine_steps() -> void:
+	var l := _adjust_level()
+	var vc := OrbitMath.circular_speed(4.0e11, 120000.0)
+	var pos := LevelSim.start_pos(l)
+	var vel := Vector2(vc * 1.1, 0.0)
+	var plan := [{"dir": "prograde", "start": 200.0, "duration": 1.0}]
+	var fast := LevelSim.simulate_burn_from(l, pos, vel, plan)
+	var p := pos
+	var v := vel
+	for i in 4020:  # 201 s at 0.05 s steps, thrusting only in [200, 201)
+		var t := float(i) * 0.05
+		var thrust := 1 if t >= 200.0 and t < 201.0 else 0
+		var s := LevelSim.burn_step(4.0e11, 20.0, p, v, thrust, 0.05)
+		p = s.pos
+		v = s.vel
+	assert_lt(fast.pos.distance_to(p), 200.0, "within 200 m after 200 s of coasting")
+	assert_almost_eq(fast.vel.length(), v.length(), 1.0)
+
+func test_view_radius_and_warp_cover_a_launch_then_burn_level() -> void:
+	var l := _adjust_level()
+	assert_gte(LevelSim.view_radius(l), 200000.0)
+	var steps := LevelSim.warp_steps(l)
+	assert_eq(steps[0], 1.0)
+	assert_gt(steps[steps.size() - 1], 10.0)

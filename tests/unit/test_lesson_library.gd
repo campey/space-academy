@@ -80,14 +80,14 @@ func _all() -> Dictionary:
 func test_unit1_loads_without_errors() -> void:
 	var lib := _all()
 	assert_eq(lib.errors, [], "lesson files should validate")
-	assert_eq(lib.lessons.size(), 7)
+	assert_eq(lib.lessons.size(), 8)
 
 func test_unit1_lessons_are_ordered_one_to_seven() -> void:
 	var lib := _all()
 	var orders: Array = []
 	for l in lib.lessons:
 		orders.append(int(l.order))
-	assert_eq(orders, [1, 2, 3, 4, 5, 6, 7])
+	assert_eq(orders, [1, 2, 3, 4, 5, 6, 7, 8])
 
 func test_every_lesson_follows_the_wave() -> void:
 	for lesson in _all().lessons:
@@ -104,7 +104,7 @@ func test_every_reference_solution_earns_three_stars() -> void:
 			assert_true(GoalEvaluator.check(lv.goals, result), "%s reference should pass its goals: %s" % [lv.id, result])
 			assert_eq(LevelSim.stars_for(lv, 1), 3, lv.id)
 			checked += 1
-	assert_eq(checked, 35)
+	assert_eq(checked, 40)
 
 func test_every_unit1_lesson_has_a_briefing_and_a_recap() -> void:
 	for lesson in _all().lessons:
@@ -139,7 +139,7 @@ func test_every_unit1_level_has_a_story_with_a_known_marker() -> void:
 			assert_true(lv.has("story"), "%s has a story" % lv.id)
 			assert_gt(lv.story.text.length(), 25, lv.id)
 			assert_true(lv.story.get("marker", "") == "" or MarkerArt.is_known(lv.story.marker), lv.id)
-	assert_eq(skills.size(), 7, "one skill per lesson")
+	assert_eq(skills.size(), 8, "one skill per lesson")
 
 func test_levels_with_a_zone_or_ring_goal_show_a_marker() -> void:
 	for lesson in _all().lessons:
@@ -147,3 +147,13 @@ func test_levels_with_a_zone_or_ring_goal_show_a_marker() -> void:
 			for g in lv.goals:
 				if g.type in ["land_in_zone", "apoapsis_alt_between", "apoapsis_alt_at_least"]:
 					assert_ne(lv.story.get("marker", ""), "", "%s has something to aim at" % lv.id)
+
+
+func test_launch_then_burn_levels_need_a_launch_a_plan_and_an_engine() -> void:
+	var ok := _good_level({"control": "slingshot_burn", "burn_accel": 20.0,
+		"reference": {"prograde": 100.0, "radial": 0.0, "plan": [{"dir": "prograde", "start": 0.0, "duration": 1.0}]}})
+	assert_eq(LessonLibrary.validate(_good_lesson([ok])), [])
+	var no_plan := _good_level({"control": "slingshot_burn", "burn_accel": 20.0, "reference": {"prograde": 100.0, "radial": 0.0}})
+	assert_gt(LessonLibrary.validate(_good_lesson([no_plan])).size(), 0)
+	var no_engine := _good_level({"control": "slingshot_burn", "reference": {"prograde": 100.0, "radial": 0.0, "plan": [{"dir": "prograde", "start": 0.0, "duration": 1.0}]}})
+	assert_gt(LessonLibrary.validate(_good_lesson([no_engine])).size(), 0)

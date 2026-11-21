@@ -105,3 +105,17 @@ static func history_panel(ci: CanvasItem, log: AttemptLog, header_y: float) -> v
 		ci.draw_circle(Vector2(34, y - 9), 8.0, dot)
 		text(ci, Vector2(56, y), "#%d  %s   %s" % [e.number, e.label, outcome], 26, Palette.TEXT if e.passed else Palette.MUTED)
 		y += line_h
+
+
+## A dashed horizon through the launch point and an arc up to the launch direction.
+static func angle_gauge(ci: CanvasItem, origin: Vector2, vel: Vector2) -> void:
+	var reach := 150.0
+	for i in 8:
+		var x0 := -reach + i * (2.0 * reach / 8.0)
+		if i % 2 == 0:
+			ci.draw_line(origin + Vector2(x0, 0), origin + Vector2(x0 + reach / 4.0, 0), Color(1, 1, 1, 0.5), 2.0)
+	var ang := LevelSim.launch_angle_deg(vel)
+	var screen_ang := -deg_to_rad(ang)
+	ci.draw_arc(origin, 90.0, minf(0.0, screen_ang), maxf(0.0, screen_ang), 24, Palette.ACCENT, 4.0, true)
+	var mid := Vector2.from_angle(screen_ang * 0.5) * 118.0
+	text(ci, origin + mid + Vector2(-6, 8), "%d°" % roundi(ang), 26, Palette.ACCENT)

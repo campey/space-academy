@@ -251,3 +251,18 @@ skills by `ConceptMemory`. A node unlocks once the one before it has a star. **N
 yet:** a circularise template (so circularise is left out of practice, review and the
 final), the slingshot-then-burn "adjust after launch" control for the final challenge, and
 any "review due" cue on the map.
+
+**Built since (adjust after launch):** a `slingshot_burn` control (`LaunchBurnGame`): aim and
+launch, then burn (with time warp and a Re-aim button) and let go of a burn button to grade.
+Lesson 8, "Adjust after launch", teaches it (generated from the templates by
+`tools/make_adjust_lesson.gd`). Templates now cover circularise (start just before an apsis;
+timing matters) and adjust (a trim burn onto a tight apoapsis band, or launch to a height and
+circularise at the top). Every adjust level is built so the launch alone fails, which a test
+checks. The live Highest/Lowest altitude gauge is always shown in the burn games, because it
+is the only way to hit a tight band without a guide. The Final challenge draws from all eight
+skills. Coasting in the simulation uses bigger steps so generating a node takes about 6 ms.
+
+**Playtesting:** there is no Android emulator available in the cloud container (no KVM; the
+emulator refuses arm64 images on an x86 host). `tools/playtest.gd` plays the real game with
+injected touch events instead; see the README. It has completed all 12 nodes by touch, but it
+does not cover the Android runtime or real-device feel.

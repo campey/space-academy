@@ -189,7 +189,13 @@ func _show_level(level: Dictionary) -> void:
 	_story.text = level.get("story", {}).get("text", "")
 	_prompt.text = level.prompt
 	_hint.text = level.hint
-	_game = SlingshotGame.new() if level.control == "slingshot" else BurnGame.new()
+	match level.control:
+		"slingshot":
+			_game = SlingshotGame.new()
+		"slingshot_burn":
+			_game = LaunchBurnGame.new()
+		_:
+			_game = BurnGame.new()
 	_game.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage.add_child(_game)
 	_game.setup(level, _skin)

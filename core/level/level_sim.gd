@@ -19,6 +19,8 @@ const WARP_TOPS := [4.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0]
 ## At top warp one lap of the orbit should take about this many real seconds.
 const TARGET_ORBIT_SECONDS := 10.0
 const BURN_DT := 0.05
+## Coasting steps are up to this many burn steps long (0.5 s).
+const COAST_STEPS := 10
 const LANDING_DT := 0.2
 const LANDING_MAX_STEPS := 20000
 
@@ -90,27 +92,47 @@ static func evaluate_state(level: Dictionary, pos: Vector2, vel: Vector2) -> Dic
 	}
 
 
-## Applies burns (continuous thrust along or against the velocity) and returns
-## the final { pos, vel }. plan: [{ dir: "prograde"|"retrograde", start, duration }]
+## Applies burns (continuous thrust along or against the velocity) from the
+## level's start state and returns the final { pos, vel }.
+## plan: [{ dir: "prograde"|"retrograde", start, duration }]
 static func simulate_burn(level: Dictionary, plan: Array) -> Dictionary:
+	return simulate_burn_from(level, start_pos(level), start_velocity(level), plan)
+
+
+## The same, from any state. While nothing is burning it coasts in bigger steps
+## (up to COAST_STEPS fine steps at once), stopping exactly where the next burn starts.
+static func simulate_burn_from(level: Dictionary, pos: Vector2, vel: Vector2, plan: Array) -> Dictionary:
 	var mu: float = level.planet.mu
-	var pos := start_pos(level)
-	var vel := start_velocity(level)
 	var accel: float = level.burn_accel
 	var end_t := 0.0
 	for b in plan:
 		end_t = maxf(end_t, b.start + b.duration)
 	var steps := int(ceil(end_t / BURN_DT - 1e-6))
-	for i in steps:
+	var i := 0
+	while i < steps:
 		var t := i * BURN_DT
 		var thrust := 0
 		for b in plan:
 			if t >= b.start and t < b.start + b.duration:
 				thrust = 1 if b.dir == "prograde" else -1
-		var s := burn_step(mu, accel, pos, vel, thrust, BURN_DT)
+		var k := 1
+		if thrust == 0:
+			var next_i := steps
+			for b in plan:
+				var bi := int(ceil(b.start / BURN_DT - 1e-9))
+				if bi > i:
+					next_i = mini(next_i, bi)
+			k = clampi(next_i - i, 1, COAST_STEPS)
+		var s := burn_step(mu, accel, pos, vel, thrust, BURN_DT * float(k))
 		pos = s.pos
 		vel = s.vel
+		i += k
 	return {"pos": pos, "vel": vel}
+
+
+## Slingshot pull (screen pixels, drawn back) to launch velocity in m/s.
+static func pull_to_velocity(pull: Vector2, max_pull: float, max_speed: float) -> Vector2:
+	return -pull.limit_length(max_pull) / max_pull * max_speed
 
 
 ## One burn-game step: gravity, then thrust along (+1) or against (-1) the
@@ -126,6 +148,9 @@ static func burn_step(mu: float, accel: float, pos: Vector2, vel: Vector2, thrus
 ## Result of the level's stored reference solution (used by tests).
 static func evaluate_reference(level: Dictionary) -> Dictionary:
 	var ref: Dictionary = level.reference
+	if level.control == "slingshot_burn":
+		var end := simulate_burn_from(level, start_pos(level), velocity_from(ref.prograde, ref.radial), ref.plan)
+		return evaluate_state(level, end.pos, end.vel)
 	if level.control == "burn":
 		var end := simulate_burn(level, ref.plan)
 		return evaluate_state(level, end.pos, end.vel)
@@ -140,9 +165,24 @@ static func orbit_period(mu: float, pos: Vector2, vel: Vector2) -> float:
 	return TAU * sqrt(pow(el.semi_major_axis, 3.0) / mu)
 
 
+## The state a level begins in: the start orbit for a burn level, or the
+## reference launch for the slingshot kinds (used for sizing the view and the warp).
+static func initial_state(level: Dictionary) -> Dictionary:
+	if level.control == "burn":
+		return {"pos": start_pos(level), "vel": start_velocity(level)}
+	return {"pos": start_pos(level), "vel": velocity_from(level.reference.prograde, level.reference.radial)}
+
+
+## Where the reference solution ends up after its burns.
+static func _final_state(level: Dictionary) -> Dictionary:
+	var first := initial_state(level)
+	return simulate_burn_from(level, first.pos, first.vel, level.reference.plan)
+
+
 ## Period of the orbit a burn level starts on.
 static func start_period(level: Dictionary) -> float:
-	return orbit_period(level.planet.mu, start_pos(level), start_velocity(level))
+	var first := initial_state(level)
+	return orbit_period(level.planet.mu, first.pos, first.vel)
 
 
 ## The time-warp choices for a burn level: real time, then steps up to a top
@@ -154,7 +194,7 @@ static func warp_steps(level: Dictionary) -> Array:
 		top = float(level.warp_max)
 	else:
 		var t0 := start_period(level)
-		var end := simulate_burn(level, level.reference.plan)
+		var end := _final_state(level)
 		var t1 := orbit_period(level.planet.mu, end.pos, end.vel)
 		var period := sqrt(t0 * t1) if t0 > 0.0 and t1 > 0.0 else maxf(maxf(t0, t1), 400.0)
 		top = _nearest_warp(period / TARGET_ORBIT_SECONDS)
@@ -185,12 +225,11 @@ static func view_radius(level: Dictionary) -> float:
 	var radius: float = level.planet.radius
 	var ext := maxf(radius * 2.0, start_pos(level).length() * 1.4)
 	var states: Array = []
-	if level.control == "burn":
-		states.append([start_pos(level), start_velocity(level)])
-		var end := simulate_burn(level, level.reference.plan)
+	var first := initial_state(level)
+	states.append([first.pos, first.vel])
+	if level.control != "slingshot":
+		var end := _final_state(level)
 		states.append([end.pos, end.vel])
-	else:
-		states.append([start_pos(level), velocity_from(level.reference.prograde, level.reference.radial)])
 	for st in states:
 		var el := OrbitMath.elements(mu, st[0], st[1])
 		ext = maxf(ext, el.apoapsis * 1.15 if el.bound else radius * 3.5)
