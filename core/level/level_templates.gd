@@ -52,15 +52,17 @@ static func make(skill: String, seed_value: int, hard: bool = false) -> Dictiona
 
 static func _gravity(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
 	var behind := rng.randf() < 0.3
-	var pr := snappedf(rng.randf_range(450.0, 1400.0), 10.0) * (-1.0 if behind else 1.0)
-	var ra := snappedf(rng.randf_range(250.0, 700.0), 10.0)
-	var lv := {"control": "slingshot", "launch_radius": SURFACE, "max_speed": 2000.0,
+	var pr := snappedf(rng.randf_range(1100.0, 1650.0), 10.0) * (-1.0 if behind else 1.0)
+	var ra := snappedf(rng.randf_range(450.0, 850.0), 10.0)
+	var lv := {"control": "slingshot", "launch_radius": SURFACE, "max_speed": 2100.0,
 		"reference": {"prograde": pr, "radial": ra}}
 	var probe := LevelSim.with_defaults(lv.merged({"goals": [{"type": "land_in_zone", "center_deg": 0.0, "half_width_deg": 5.0}]}))
 	var res := LevelSim.evaluate_state(probe, LevelSim.start_pos(probe), LevelSim.velocity_from(pr, ra))
 	if res.landing_angle_deg == null:
 		return {}
 	var angle := snappedf(res.landing_angle_deg, 0.1)
+	if absf(angle) < 38.0 or absf(angle) > 110.0:
+		return {}  # too close to camp to see, or nearly round the planet: draw again
 	var km := maxi(roundi(absf(deg_to_rad(angle)) * PLANET / 1000.0), 1)
 	lv["goals"] = [{"type": "land_in_zone", "center_deg": angle, "half_width_deg": 4.0 if hard else 6.0}]
 	lv["prompt"] = "Land in the glowing zone."
@@ -69,7 +71,7 @@ static func _gravity(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
 	else:
 		var texts := [
 			"A supply crate landed %d km out. Launch the cadet to reach it!",
-			"The rover is stuck %d km away. Throw the cadet over to fix it!",
+			"The rover dropped a supply crate %d km away. Throw the cadet over to fetch it!",
 			"Mission Control dropped a parcel %d km from camp. Fetch it!",
 		]
 		lv["story"] = {"text": texts[rng.randi() % texts.size()] % km, "marker": "crate"}

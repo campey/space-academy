@@ -14,8 +14,9 @@ const LABELS := {
 	"station": "Burrow-1",
 	"satellite": "Satellite",
 }
-## Where ring-goal props sit, in degrees clockwise from straight up.
-const RING_ANGLE_DEG := 40.0
+## Where props that are not on the ground sit, in degrees clockwise from straight up.
+## Every mission starts at the top, so the far side keeps props clear of the meerkit.
+const RING_ANGLE_DEG := 135.0
 
 
 static func is_known(kind: String) -> bool:

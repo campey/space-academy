@@ -40,15 +40,15 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": 11.2,
+          "center_deg": 37.8,
           "half_width_deg": 6.0
         }
       ],
       "preview": "full",
-      "max_speed": 1500,
+      "max_speed": 1800,
       "reference": {
-        "prograde": 800,
-        "radial": 400
+        "prograde": 1300,
+        "radial": 600
       },
       "launch_radius": 100200.0,
       "story": {
@@ -65,15 +65,15 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": 16.6,
+          "center_deg": 51.8,
           "half_width_deg": 6.0
         }
       ],
       "preview": "fading",
       "max_speed": 2000,
       "reference": {
-        "prograde": 1200,
-        "radial": 300
+        "prograde": 1400,
+        "radial": 700
       },
       "launch_radius": 100200.0,
       "story": {
@@ -90,15 +90,15 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": -11.2,
+          "center_deg": -43.4,
           "half_width_deg": 6.0
         }
       ],
       "preview": "fading",
-      "max_speed": 1500,
+      "max_speed": 1800,
       "reference": {
-        "prograde": -800,
-        "radial": 400
+        "prograde": -1300,
+        "radial": 700
       },
       "launch_radius": 100200.0,
       "story": {
@@ -115,15 +115,15 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": 31.8,
+          "center_deg": 69.4,
           "half_width_deg": 6.0
         }
       ],
       "preview": "off",
       "max_speed": 2000,
       "reference": {
-        "prograde": 1200,
-        "radial": 600
+        "prograde": 1500,
+        "radial": 800
       },
       "launch_radius": 100200.0,
       "story": {
