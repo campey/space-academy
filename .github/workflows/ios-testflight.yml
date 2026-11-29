@@ -1,0 +1,123 @@
+# Builds the iOS app on a macOS runner and uploads it to TestFlight.
+# Run it by hand from the Actions tab ("Run workflow"): macOS minutes are not cheap.
+#
+# One-time setup (see README, "iOS and TestFlight"):
+#   Repository secrets:
+#     APPLE_TEAM_ID      10-character Team ID (developer.apple.com > Membership details)
+#     ASC_KEY_ID         App Store Connect API key ID
+#     ASC_ISSUER_ID      App Store Connect API issuer ID
+#     ASC_KEY_P8         contents of the AuthKey_XXXX.p8 file (the whole text)
+#   An app record in App Store Connect with bundle ID ws.labs.meerkit.
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+
+jobs:
+  testflight:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: "4.4.1"
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the signing secrets are set
+        run: |
+          missing=""
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!v}" ]; then missing="$missing $v"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (see the README, iOS and TestFlight)"
+            exit 1
+          fi
+
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-macos-ios
+
+      - name: Install Godot and the iOS export template
+        run: |
+          if [ ! -d "$HOME/godot/Godot.app" ]; then
+            mkdir -p "$HOME/godot" && cd "$HOME/godot"
+            base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+            curl -sSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+            unzip -q godot.zip && rm godot.zip
+            curl -sSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+            mkdir -p templates
+            unzip -q -j templates.tpz templates/ios.zip templates/version.txt -d templates
+            rm templates.tpz
+          fi
+          dest="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest" && cp "$HOME"/godot/templates/* "$dest/"
+
+      - name: Stamp the team and build number into the export preset
+        run: |
+          sed -i '' "s|application/app_store_team_id=\"[^\"]*\"|application/app_store_team_id=\"$APPLE_TEAM_ID\"|" export_presets.cfg
+          sed -i '' "s|application/version=\"[^\"]*\"|application/version=\"${{ github.run_number }}\"|" export_presets.cfg
+
+      - name: Export the Xcode project from Godot
+        run: |
+          GODOT="$HOME/godot/Godot.app/Contents/MacOS/Godot"
+          "$GODOT" --headless --import || true
+          mkdir -p build/ios
+          "$GODOT" --headless --export-release "iOS" build/ios/MeerkitSpaceAcademy.ipa
+          # No custom encryption: answer App Store Connect's export-compliance question up front.
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" \
+            build/ios/MeerkitSpaceAcademy/MeerkitSpaceAcademy-Info.plist || true
+
+      - name: Write the API key
+        run: |
+          mkdir -p "$HOME/private_keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+      - name: Archive (automatic signing with the API key)
+        run: |
+          xcodebuild archive \
+            -project build/ios/MeerkitSpaceAcademy.xcodeproj \
+            -scheme MeerkitSpaceAcademy \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/MeerkitSpaceAcademy.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY="Apple Development" \
+            "CODE_SIGN_IDENTITY[sdk=iphoneos*]=Apple Development"
+
+      - name: Upload to TestFlight
+        run: |
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath build/MeerkitSpaceAcademy.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -rf "$HOME/private_keys"

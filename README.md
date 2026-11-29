@@ -25,8 +25,7 @@ min SDK 21) at `builds/meerkit-space-academy-debug.apk`; install it by sideloadi
 It needs Godot 4.4.1 plus its export templates, a JDK, the Android SDK and a debug
 keystore configured in Godot's Editor Settings. Two things that cost time: the project
 must have `textures/vram_compression/import_etc2_astc=true` (Godot reports a blank error
-without it), and the package id `app.meerkit.spaceacademy` is a placeholder to change
-before any store release. The APK was built and signature-checked but **not yet run on a
+without it), and the package id is `ws.labs.meerkit` (from labs.ws). The APK was built and signature-checked but **not yet run on a
 device**. iOS needs a Mac, Xcode and an Apple developer account and has not been tried.
 
 ## Layout
@@ -61,6 +60,27 @@ from `core/level/level_templates.gd` (a seeded generator that makes varied, stor
 always-solvable levels per skill), so they differ every time. Review picks the skills the
 player remembers least (`core/concept_memory.gd`). Skills without a template yet
 (circularise) are left out of generated nodes.
+
+## iOS and TestFlight
+
+An iOS build needs macOS and Apple signing, so it runs in GitHub Actions on a macOS runner:
+`.github/workflows/ios-testflight.yml`, started by hand from the Actions tab (Run workflow).
+It exports the Xcode project with Godot, archives it with automatic signing, and uploads it to
+TestFlight. Bundle ID: `ws.labs.meerkit`. One-time setup on the Apple side:
+
+1. In the Apple Developer account (Afrolabs team), note the **Team ID** (Membership details).
+2. In App Store Connect, create an app with bundle ID `ws.labs.meerkit` (register the ID under
+   Certificates, Identifiers and Profiles first if it is not offered).
+3. In App Store Connect, Users and Access, Integrations: create a **Team API key** with the
+   **Admin** role (automatic signing on a build server needs it to create certificates and
+   profiles). Download the `.p8` file once; note the Key ID and the Issuer ID.
+4. In the GitHub repo, Settings, Secrets and variables, Actions: add `APPLE_TEAM_ID`,
+   `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (paste the whole `.p8` file).
+5. Run the workflow. When it finishes, the build appears in App Store Connect under TestFlight
+   after Apple's processing; add testers there and they install with the TestFlight app.
+
+The build number is the workflow run number, so each run uploads a new build. The workflow
+has not been run yet: expect the first run to need small fixes.
 
 ## Playtesting without a device
 
