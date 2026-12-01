@@ -118,7 +118,7 @@ func _build() -> void:
 	_body.add_child(fc)
 	_launch_row = HBoxContainer.new()
 	_launch_row.add_theme_constant_override("separation", 8)
-	_speed = _field("m/s", "speed")
+	_speed = _field("m/s", "Δv")
 	_angle = _field("°", "angle")
 	_launch_row.add_child(_speed)
 	_launch_row.add_child(_angle)
@@ -176,7 +176,7 @@ func _process(_delta: float) -> void:
 	if _game == null or not is_instance_valid(_game):
 		return
 	_update_rows()
-	if _mode == "live" and _game.has_method("current_aim"):
+	if _mode == "live" and _game.has_method("current_aim") and _launch_row.visible:
 		var aim: Vector2 = _game.current_aim()
 		_live.text = MissionMaths.live_line(_level, aim) if aim.length() > 1.0 else "Pull back to see what your aim would do."
 	else:

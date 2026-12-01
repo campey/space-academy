@@ -50,6 +50,8 @@ static func lines(r: Dictionary, mode: String) -> Array:
 	var out: Array = [r.title]
 	for g in r.given:
 		out.append(g)
+	if r.needed.has("speed"):
+		out.append("v is your launch Δv: you start at rest, so the kick is your launch speed")
 	for i in r.steps.size():
 		var st: Dictionary = r.steps[i]
 		out.append(st.formula)
@@ -141,7 +143,7 @@ static func _landing(lv: Dictionary) -> Dictionary:
 			"title": "Mission maths: a short hop over flat ground",
 			"given": givens,
 			"steps": [{"formula": "d = v² × sin(2θ) / g", "plug": "", "value": ""}, flat_step],
-			"answer": "Answer: launch at %s m/s, aimed %d° %s" % [_n(v_flat), roundi(angle), way],
+			"answer": "Answer: launch with Δv = %s m/s, aimed %d° %s" % [_n(v_flat), roundi(angle), way],
 			"needed": {"speed": v_flat, "angle": angle},
 		}
 	# A long throw: the planet curves away underneath, so flat maths lands too far.
@@ -162,7 +164,7 @@ static func _landing(lv: Dictionary) -> Dictionary:
 			{"formula": "ν = 2t / (1 + t)", "plug": "", "value": _f(nu, 3)},
 			{"formula": "v = √(ν × μ / r)", "plug": "v = √(ν × %s / %s)" % [_sci(mu), _n(r)], "value": "%s m/s" % _n(v)},
 		],
-		"answer": "Answer: launch at %s m/s, aimed %d° %s. The flat guess would miss by %d km." % [_n(v), roundi(angle), way, roundi(absf(miss_km)) if not is_inf(miss_km) else 999],
+		"answer": "Answer: launch with Δv = %s m/s, aimed %d° %s. The flat guess would miss by %d km." % [_n(v), roundi(angle), way, roundi(absf(miss_km)) if not is_inf(miss_km) else 999],
 		"needed": {"speed": v, "angle": angle},
 		"flat_miss_km": miss_km,
 	}
@@ -182,7 +184,7 @@ static func _straight_up(lv: Dictionary) -> Dictionary:
 			 "plug": "v = √(2 × %s × (1/%s − 1/(%s + %s)))" % [_sci(mu), _n(r), _n(radius), _n(h)],
 			 "value": "%s m/s" % _n(v)},
 		],
-		"answer": "Answer: throw straight up (90°) at %s m/s" % _n(v),
+		"answer": "Answer: launch straight up (90°) with Δv = %s m/s" % _n(v),
 		"needed": {"speed": v, "angle": 90.0},
 	}
 
@@ -198,7 +200,7 @@ static func _sideways(lv: Dictionary) -> Dictionary:
 			"title": "Mission maths: the speed of a circular orbit",
 			"given": _planet_givens(lv) + ["Start: r = %s m" % _n(r)],
 			"steps": [{"formula": "v_c = √(μ / r)", "plug": "v_c = √(%s / %s)" % [_sci(mu), _n(r)], "value": "%s m/s" % _n(vc)}],
-			"answer": "Answer: throw sideways (0°) a little faster than %s m/s, say %s m/s" % [_n(vc), _n(vc * 1.02)],
+			"answer": "Answer: launch sideways (0°) with a little more than %s m/s of Δv, say %s m/s" % [_n(vc), _n(vc * 1.02)],
 			"needed": {"speed": vc * 1.02, "angle": 0.0},
 		}
 	var ra := radius + _target_apoapsis_alt(lv)
@@ -211,7 +213,7 @@ static func _sideways(lv: Dictionary) -> Dictionary:
 			 "plug": "v = √(2 × %s × %s / (%s × (%s + %s)))" % [_sci(mu), _n(ra), _n(r), _n(r), _n(ra)],
 			 "value": "%s m/s" % _n(v)},
 		],
-		"answer": "Answer: throw sideways (0°) at %s m/s" % _n(v),
+		"answer": "Answer: launch sideways (0°) with Δv = %s m/s" % _n(v),
 		"needed": {"speed": v, "angle": 0.0},
 	}
 
@@ -224,7 +226,7 @@ static func _escape(lv: Dictionary) -> Dictionary:
 		"title": "Mission maths: escape velocity",
 		"given": _planet_givens(lv) + ["Start: r = %s m" % _n(r)],
 		"steps": [{"formula": "v_esc = √(2μ / r)", "plug": "v_esc = √(2 × %s / %s)" % [_sci(mu), _n(r)], "value": "%s m/s" % _n(ve)}],
-		"answer": "Answer: throw faster than %s m/s, say %s m/s" % [_n(ve), _n(ve * 1.03)],
+		"answer": "Answer: launch with more than %s m/s of Δv, say %s m/s" % [_n(ve), _n(ve * 1.03)],
 		"needed": {"speed": ve * 1.03, "angle": 0.0},
 	}
 
@@ -317,7 +319,7 @@ static func _transfer(lv: Dictionary) -> Dictionary:
 			{"formula": "2. at the top: a = (r + r_a) / 2,  v_top = √(μ × (2/r_a − 1/a))", "plug": "", "value": "%s m/s" % _n(v_top)},
 			{"formula": "3. Δv = √(μ / r_a) − v_top,  t = Δv / A", "plug": "t = Δv / %s" % _n(accel), "value": "%s s" % _f(t, 1)},
 		],
-		"answer": "Answer: launch sideways at %s m/s, then at the high point burn prograde for %s s" % [_n(v_launch), _f(t, 1)],
+		"answer": "Answer: launch sideways with Δv = %s m/s, then at the high point burn prograde for %s s" % [_n(v_launch), _f(t, 1)],
 		"needed": {"speed": v_launch, "angle": 0.0, "burn_seconds": t, "dir": "prograde", "centred": true},
 	}
 
@@ -330,7 +332,7 @@ static func _throw_free(lv: Dictionary) -> Dictionary:
 			{"formula": "sideways speed = v × cos θ", "plug": "", "value": ""},
 			{"formula": "upward speed = v × sin θ", "plug": "", "value": ""},
 		],
-		"answer": "No target here: try different speeds and angles and watch the numbers.",
+		"answer": "No target here: try different Δv and angles and watch the numbers.",
 		"needed": {},
 	}
 
@@ -341,7 +343,7 @@ static func _burn_free(lv: Dictionary) -> Dictionary:
 		"title": "Mission maths: what a burn does",
 		"given": _planet_givens(lv) + ["Engine: A = %s m/s²" % _n(accel)],
 		"steps": [{"formula": "Δv = A × t", "plug": "Δv = %s × t" % _n(accel), "value": ""}],
-		"answer": "No target here: a 1 s burn changes your speed by %s m/s." % _n(accel),
+		"answer": "No target here: each 1 s of burn spends %s m/s of Δv." % _n(accel),
 		"needed": {},
 	}
 

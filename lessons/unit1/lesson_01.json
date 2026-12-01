@@ -6,7 +6,7 @@
   "card": {
     "term": "Gravity",
     "title": "Gravity pulls you back",
-    "body": "The planet keeps pulling the meerkat toward it, so every throw curves back down. Launch speed and angle decide where it lands.",
+    "body": "The planet keeps pulling the rocket toward it, so every launch curves back down. Your launch \u0394v and angle decide where it lands.",
     "visual": "gravity"
   },
   "levels": [
@@ -135,13 +135,13 @@
   ],
   "intro": {
     "title": "Mission: yeet the meerkat",
-    "body": "You are on a small planet with a meerkat and a slingshot. Pull back, let go, and watch where it lands. Try different angles and speeds and see what changes."
+    "body": "You are on a small planet with a meerkit, a little rocket and a giant slingshot. The slingshot gives the rocket a kick: a change in velocity called delta-v, written \u0394v. Rockets spend \u0394v like fuel money, so we count it from the start. Pull back, let go, and watch where it lands."
   },
   "recap": {
     "title": "Gravity, in three lines",
     "points": [
       "Gravity keeps pulling the meerkat toward the planet, so every throw curves back down.",
-      "Launch speed and launch angle decide where it lands.",
+      "Your launch \u0394v (the kick from the slingshot) and launch angle decide where it lands. From standing still, \u0394v is your launch speed.",
       "For a short hop the ground is nearly flat: d = v\u00b2 \u00d7 sin(2\u03b8) / g, so at 45\u00b0 you need v = \u221a(g \u00d7 d).",
       "For a long throw the planet curves away underneath, so the flat maths lands too far: use the round-planet maths."
     ]

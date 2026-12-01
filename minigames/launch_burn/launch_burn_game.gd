@@ -65,9 +65,9 @@ func launch_typed(speed: float, angle_deg: float) -> String:
 	if not _aiming or _locked:
 		return "Re-aim first to launch again."
 	if speed <= 0.0:
-		return "The speed needs to be more than 0."
+		return "The Δv needs to be more than 0."
 	if speed > float(level.max_speed) + 0.5:
-		return "Too fast: this slingshot's max is %s m/s." % MissionMaths._n(level.max_speed)
+		return "Too much Δv: this slingshot's max is %s m/s." % MissionMaths._n(level.max_speed)
 	var a := deg_to_rad(angle_deg)
 	launch(LevelSim.velocity_from(speed * cos(a), speed * sin(a)))
 	_launch_typed = true
@@ -108,7 +108,7 @@ func apply_reference() -> void:
 
 
 func _attempt_prefix() -> String:
-	return "%d°  %s, " % [roundi(LevelSim.launch_angle_deg(_launch_vel)), Units.kmh_text(_launch_vel.length())]
+	return "%d°  Δv %s, " % [roundi(LevelSim.launch_angle_deg(_launch_vel)), Units.kmh_text(_launch_vel.length())]
 
 
 func _set_bar_visible(on: bool) -> void:
@@ -161,7 +161,7 @@ func _draw_aim() -> void:
 			SceneDraw.path(self, view, pts, Palette.PREVIEW, 3.0, 0.3, true)
 		SlingshotGame.draw_sling(self, origin, up, _pull, vel, skin)
 		SceneDraw.angle_gauge(self, origin, vel)
-		SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %s" % [roundi(LevelSim.launch_angle_deg(vel)), Units.speed_text(vel.length())], 32)
+		SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Δv %s" % [roundi(LevelSim.launch_angle_deg(vel)), Units.speed_text(vel.length())], 32)
 	else:
 		Rocket.draw_boarding(self, origin, up, skin, _board_t, ms)
 		SceneDraw.text(self, Vector2(24, 48), "Pull back to launch. Then burn to adjust.", 30, Palette.MUTED)

@@ -166,7 +166,7 @@ func _log_attempt(result: Dictionary, passed: bool) -> void:
 	var dv := 0.0
 	if _burn_time > 0.0:
 		dv = float(level.burn_accel) * _burn_time * (1.0 if _burn_dir > 0 else -1.0)
-		label = "%s %.1f s  %s" % ["Prograde" if _burn_dir > 0 else "Retrograde", _burn_time, Units.delta_v_text(dv)]
+		label = "%s %.1f s  Δv %s" % ["Prograde" if _burn_dir > 0 else "Retrograde", _burn_time, Units.delta_v_text(dv)]
 	label = _attempt_prefix() + label
 	var path := OrbitMath.preview_points(level.planet.mu, level.planet.radius, _pos, _vel)
 	history.add(label, path, {"dv": dv, "burn_time": _burn_time})
@@ -296,7 +296,11 @@ func _draw() -> void:
 	var el := OrbitMath.elements(mu, _pos, _vel)
 	SceneDraw.text(self, Vector2(24, 44), "T+ %d s    Speed %s" % [roundi(_time), Units.speed_text(_vel.length())], 30)
 	# A gauge of the orbit you have right now (not a prediction), so it is always shown.
-	SceneDraw.text(self, Vector2(24, 84), "Highest %s    Lowest %s" % [_alt(el.apoapsis - radius), _alt(el.periapsis - radius)], 28, Palette.MUTED)
+	var gauge := "Highest %s    Lowest %s" % [_alt(el.apoapsis - radius), _alt(el.periapsis - radius)]
+	if _burn_time > 0.0:
+		# Δv spent so far this attempt: burn time × engine acceleration.
+		gauge += "    Δv used %d m/s" % roundi(_burn_time * level.burn_accel)
+	SceneDraw.text(self, Vector2(24, 84), gauge, 28, Palette.MUTED)
 	SceneDraw.history_panel(self, history, 140.0)
 
 

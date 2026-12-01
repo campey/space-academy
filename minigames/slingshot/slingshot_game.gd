@@ -64,7 +64,7 @@ func launch(vel: Vector2) -> void:
 	_flight = OrbitMath.preview_points(level.planet.mu, level.planet.radius, pos, vel)
 	_result = LevelSim.evaluate_state(level, pos, vel)
 	var angle := LevelSim.launch_angle_deg(vel)
-	history.add("%d°  %s" % [roundi(angle), Units.speed_text(vel.length())], _flight,
+	history.add("%d°  Δv %s" % [roundi(angle), Units.speed_text(vel.length())], _flight,
 		{"speed": vel.length(), "angle_deg": angle})
 	_flight_t = 0.0
 	_orbiting = false
@@ -94,9 +94,9 @@ func launch_typed(speed: float, angle_deg: float) -> String:
 	if _state != State.IDLE and _state != State.DRAGGING:
 		return "Wait for this flight to finish."
 	if speed <= 0.0:
-		return "The speed needs to be more than 0."
+		return "The Δv needs to be more than 0."
 	if speed > float(level.max_speed) + 0.5:
-		return "Too fast: this slingshot's max is %s m/s." % MissionMaths._n(level.max_speed)
+		return "Too much Δv: this slingshot's max is %s m/s." % MissionMaths._n(level.max_speed)
 	var a := deg_to_rad(angle_deg)
 	launch(LevelSim.velocity_from(speed * cos(a), speed * sin(a)))
 	_typed = true
@@ -233,7 +233,7 @@ func _draw() -> void:
 				SceneDraw.path(self, view, pts, Palette.PREVIEW, 3.0, 0.3, true)
 			draw_sling(self, origin, up, _pull, vel, skin)
 			SceneDraw.angle_gauge(self, origin, vel)
-			SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %s" % [roundi(LevelSim.launch_angle_deg(vel)), Units.speed_text(vel.length())], 32)
+			SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Δv %s" % [roundi(LevelSim.launch_angle_deg(vel)), Units.speed_text(vel.length())], 32)
 		State.FLYING, State.DONE:
 			SceneDraw.path(self, view, _flight, Color(1, 1, 1, 0.45), 2.0, 1.0 if _orbiting else _flight_t)
 			_draw_rocket_in_flight(view, ms)
