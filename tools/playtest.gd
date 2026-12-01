@@ -17,6 +17,9 @@ var rng := RandomNumberGenerator.new()
 var report: Array = []
 var shot_count := 0
 var seen_screens := {}
+var video := false  # recording with --write-movie: show a caption and log chapters
+var caption: Label
+var chapters: Array = []  # [frame, title] for each node, for the video's chapter marks
 var calculated_runs := 0  # levels the bot solved by typing into the flight computer
 
 
@@ -25,17 +28,34 @@ func _initialize() -> void:
 	if args.size() > 0:
 		out_dir = args[0]
 	rng.seed = int(args[1]) if args.size() > 1 else 42
+	video = args.size() > 2 and args[2] == "video"
 	root.size = Vector2i(540, 960)
 	main = load("res://app/main.tscn").instantiate()
 	# Start from a fresh save so earlier runs cannot change the map.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://playtest.json"))
 	main.store_path = "user://playtest.json"
 	root.add_child(main)
+	if video:
+		var layer := CanvasLayer.new()
+		layer.layer = 100
+		caption = Label.new()
+		caption.position = Vector2(16, 1880)
+		caption.add_theme_font_size_override("font_size", 26)
+		caption.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
+		caption.add_theme_color_override("font_outline_color", Color.BLACK)
+		caption.add_theme_constant_override("outline_size", 6)
+		layer.add_child(caption)
+		root.add_child.call_deferred(layer)
 	_run.call_deferred()
 
 
 func _log(s: String) -> void:
 	print("PT: ", s)
+
+
+func _caption(text: String) -> void:
+	if caption != null:
+		caption.text = "playtest  " + text
 
 
 func _frames(n: int) -> void:
@@ -298,6 +318,8 @@ func _play_level(p: LessonPlayer, g: MiniGame, attempt: int) -> void:
 
 func _play_node(index: int) -> void:
 	var node: Dictionary = main.nodes[index]
+	chapters.append([Engine.get_frames_drawn(), "%s (%s)" % [node.id, node.kind]])
+	_caption(node.id)
 	var started := Time.get_ticks_msec()
 	var p: LessonPlayer = main.current_player()
 	var wall0 := Time.get_ticks_msec()
@@ -335,6 +357,7 @@ func _play_node(index: int) -> void:
 			tries[id] = -100
 			await _frames(3)
 			continue
+		_caption("%s  level %s  try %d" % [node.id, id, attempt])
 		await _play_level(p, g, attempt)
 	var passed := p.is_summary()
 	if passed:
@@ -407,4 +430,8 @@ func _run() -> void:
 	f.store_string(JSON.stringify(report, "  "))
 	f.close()
 	_log("levels solved by the flight computer: %d" % calculated_runs)
+	if video:
+		var c := FileAccess.open(out_dir + "/chapters.json", FileAccess.WRITE)
+		c.store_string(JSON.stringify({"frames": Engine.get_frames_drawn(), "chapters": chapters}))
+		c.close()
 	quit()

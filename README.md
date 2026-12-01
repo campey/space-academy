@@ -115,6 +115,11 @@ It plays launch-then-burn missions like a person, from the on-screen gauges only
 It starts from a fresh save, solves the first lesson's target levels through the flight computer, and writes screenshots and `playtest_report.json`. It does not test the Android runtime,
 real touch feel, sensors, performance on a phone, the launcher icon or the boot splash.
 
+To get a video of the whole run, `scripts/playtest_video.sh <out_dir> [seed]` records the
+same bot with Godot's Movie Maker (30 fps of game time, so it is smooth on a slow machine)
+and writes `<out_dir>/playtest.mp4`, with a caption naming the node, level and try, and a
+chapter per node (players such as VLC list them for jumping around).
+
 ## Adding a lesson
 
 Add `lessons/unitN/lesson_XX.json`. A lesson has an `intro` (mission briefing: title and
