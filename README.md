@@ -61,6 +61,29 @@ always-solvable levels per skill), so they differ every time. Review picks the s
 player remembers least (`core/concept_memory.gd`). Skills without a template yet
 (circularise) are left out of generated nodes.
 
+## Mission maths and extra credit
+
+Every level has a "Mission maths" panel under the game (`core/mission_maths.gd`,
+`app/maths_panel.gd`). It lists the givens (planet radius, μ, target distance or
+band), the formula steps, and a flight computer where learners type exact
+numbers (speed and angle, or burn seconds and prograde/retrograde). Solving a
+level first time with typed numbers counts as **Calculated!** extra credit;
+the best count per node is saved and shown in the map preview.
+
+The guidance fades by lesson phase:
+
+- play: the panel opens by itself, shows the answer, and works the maths live
+  from the player's current aim ("flat-ground maths says it lands 6.6 km away");
+- apply: folded by default; the formulas come with the numbers plugged in,
+  but the answer is hidden;
+- repack: formulas and givens only.
+
+Lesson 1 starts on flat ground (d = v²·sin2θ/g, early-ballistics style) for
+short hops under 9°, seen through a close-up camera. Longer throws compare the
+flat guess with the round-planet range formula, so learners see why curvature
+matters. Every recipe is checked against the simulator in
+`tests/unit/test_mission_maths.gd`.
+
 ## iOS and TestFlight
 
 An iOS build needs macOS and Apple signing, so it runs in GitHub Actions on a macOS runner:
@@ -89,7 +112,7 @@ the real game under a virtual display with injected touch events (taps, slingsho
 burn holds, time warp, Android back) through every node, chaining through "Next lesson".
 It plays launch-then-burn missions like a person, from the on-screen gauges only. Run:
 `xvfb-run -a -s "-screen 0 540x960x24" godot --path . --rendering-driver opengl3 -s tools/playtest.gd -- <out_dir> [seed]`.
-It writes screenshots and `playtest_report.json`. It does not test the Android runtime,
+It starts from a fresh save, solves the first lesson's target levels through the flight computer, and writes screenshots and `playtest_report.json`. It does not test the Android runtime,
 real touch feel, sensors, performance on a phone, the launcher icon or the boot splash.
 
 ## Adding a lesson

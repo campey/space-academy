@@ -15,9 +15,11 @@ var _flight := PackedVector2Array()
 var _flight_t := 0.0
 var _result: Dictionary = {}
 var _view_radius := 300000.0
+var _frame: Dictionary = {}
 var _stars: Array = []
 var history := AttemptLog.new()
 var _orbiting := false
+var _typed := false
 
 
 func _ready() -> void:
@@ -50,7 +52,9 @@ func _on_setup() -> void:
 	_flight = PackedVector2Array()
 	_flight_t = 0.0
 	_orbiting = false
+	_typed = false
 	_view_radius = LevelSim.view_radius(level)
+	_frame = LevelSim.view_frame(level)
 	queue_redraw()
 
 
@@ -64,6 +68,7 @@ func launch(vel: Vector2) -> void:
 		{"speed": vel.length(), "angle_deg": angle})
 	_flight_t = 0.0
 	_orbiting = false
+	_typed = false
 	_state = State.FLYING
 
 
@@ -80,6 +85,32 @@ func meerkat_position() -> Vector2:
 	var f := float(_flight.size() - 1) * clampf(_flight_t, 0.0, 1.0)
 	var i := mini(floori(f), _flight.size() - 2)
 	return _flight[i].lerp(_flight[i + 1], f - float(i)) if _flight.size() > 1 else _flight[0]
+
+
+## Launch with typed numbers (the flight computer): speed in m/s and angle in
+## degrees up from forwards (90 is straight up, 180 straight back). Returns an
+## error message, or "" if it launched.
+func launch_typed(speed: float, angle_deg: float) -> String:
+	if _state != State.IDLE and _state != State.DRAGGING:
+		return "Wait for this flight to finish."
+	if speed <= 0.0:
+		return "The speed needs to be more than 0."
+	if speed > float(level.max_speed) + 0.5:
+		return "Too fast: this slingshot's max is %s m/s." % MissionMaths._n(level.max_speed)
+	var a := deg_to_rad(angle_deg)
+	launch(LevelSim.velocity_from(speed * cos(a), speed * sin(a)))
+	_typed = true
+	_pull = Vector2.ZERO
+	return ""
+
+
+func attempt_was_calculated() -> bool:
+	return _typed
+
+
+## The launch velocity of the current pull while aiming, else zero.
+func current_aim() -> Vector2:
+	return pull_to_velocity(_pull) if _state == State.DRAGGING else Vector2.ZERO
 
 
 func apply_reference() -> void:
@@ -142,7 +173,7 @@ func _desired_anim() -> String:
 
 
 func _view() -> WorldView:
-	return WorldView.fit(size, _view_radius)
+	return WorldView.from_frame(_frame, size)
 
 
 func _origin() -> Vector2:

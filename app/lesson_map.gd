@@ -16,11 +16,13 @@ var _sheet_stars: StarRow
 var _sheet_start: Button
 var _sheet_index := -1
 var _lessons: Array = []
+var _store: ProgressStore
 
 
 ## `module` is { title, nodes } from ModuleLibrary.
 func build(branding: Dictionary, module: Dictionary, store: ProgressStore, skin: String, errors: Array) -> void:
 	var lessons: Array = module.nodes
+	_store = store
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -156,6 +158,9 @@ func _on_stone(index: int) -> void:
 	var lesson: Dictionary = _lessons[index]
 	_sheet_title.text = ("%d. %s" % [int(lesson.order), lesson.title]) if lesson.kind == "lesson" else lesson.title
 	_sheet_concept.text = lesson.blurb
+	var calc := _store.calculated(lesson.id) if _store != null else 0
+	if calc > 0:
+		_sheet_concept.text += "\nExtra credit: %d calculated" % calc
 	_sheet_stars.value = _path._stars[index].value
 	_sheet_start.text = "Start" if _path._stars[index].value == 0 else "Play again"
 	_sheet.visible = true

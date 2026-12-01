@@ -9,6 +9,7 @@ var _pull := Vector2.ZERO
 var _dragging := false
 var _launch_vel := Vector2.ZERO
 var _btn_reaim: Button
+var _launch_typed := false
 
 
 func _ready() -> void:
@@ -42,6 +43,9 @@ func launch(vel: Vector2) -> void:
 	_pos = LevelSim.start_pos(level)
 	_vel = vel
 	_launch_vel = vel
+	_launch_typed = false
+	_typed_burn = false
+	_auto_burn = 0.0
 	_time = 0.0
 	_acc = 0.0
 	_warp_idx = 0
@@ -54,6 +58,30 @@ func launch(vel: Vector2) -> void:
 	_set_controls_enabled(true)
 	if _btn_warp != null:
 		_btn_warp.text = "Warp x1"
+
+
+## Launch with typed numbers (see SlingshotGame.launch_typed).
+func launch_typed(speed: float, angle_deg: float) -> String:
+	if not _aiming or _locked:
+		return "Re-aim first to launch again."
+	if speed <= 0.0:
+		return "The speed needs to be more than 0."
+	if speed > float(level.max_speed) + 0.5:
+		return "Too fast: this slingshot's max is %s m/s." % MissionMaths._n(level.max_speed)
+	var a := deg_to_rad(angle_deg)
+	launch(LevelSim.velocity_from(speed * cos(a), speed * sin(a)))
+	_launch_typed = true
+	return ""
+
+
+## Calculated if the launch was typed and any burn was typed too.
+func attempt_was_calculated() -> bool:
+	return _launch_typed and (_burn_time <= 0.0 or _typed_burn)
+
+
+## The launch velocity of the current pull while aiming, else zero.
+func current_aim() -> Vector2:
+	return pull_to_velocity(_pull) if _aiming and _dragging else Vector2.ZERO
 
 
 ## Go back to aiming the launch (only before the attempt has been graded).
@@ -89,7 +117,7 @@ func _set_bar_visible(on: bool) -> void:
 
 
 func _view() -> WorldView:
-	return WorldView.fit(size - Vector2(0, 200), _view_radius)
+	return WorldView.from_frame(_frame, size - Vector2(0, 200))
 
 
 func _gui_input(event: InputEvent) -> void:

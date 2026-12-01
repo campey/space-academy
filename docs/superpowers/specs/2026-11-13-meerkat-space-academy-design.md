@@ -212,6 +212,18 @@ Android/iOS export has not been attempted.
 - Mascot art is code-drawn placeholder art.
 - No CI workflow yet; `scripts/run_tests.sh` is the entry point for one.
 
+### Mission maths ("hide the vegetables")
+
+Each level carries a worked recipe built from its own numbers (MissionMaths.recipe),
+so a learner can calculate the launch and one-shot it. Support fades with the semantic
+wave: play levels show a live calculation and the answer, apply levels show the
+substitution without the answer, repack levels show formulas only. Typed launches and
+burns go through the same simulator as touch. A first-time pass with typed numbers
+is extra credit ("Calculated"), stored per node in the save. Lesson 1 uses a flat-ground
+parabola for short hops (under 9° of arc, in a close-up view), then compares flat with
+round-planet maths on longer throws: at 20 km the flat answer overshoots by about 12%,
+at 66 km by about 40%.
+
 ## 12. Curriculum direction (agreed in conversation, not yet built)
 
 **Module shape, borrowed from Duolingo:** intro lessons, then practice that repeats

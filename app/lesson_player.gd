@@ -4,6 +4,7 @@ extends Control
 
 signal closed
 signal attempt_scored(skill: String, passed: bool)
+signal extra_credit(lesson_id: String, calculated: int)
 signal lesson_completed(lesson_id: String, stars: int, go_next: bool)
 
 var _lesson: Dictionary = {}
@@ -11,6 +12,8 @@ var _skin := "meerkat"
 var _session: LessonSession
 var _attempts := 0
 var _game: MiniGame
+var _maths: MathsPanel
+var _calculated := 0
 var _step_count := 0
 var _step_index := 0
 enum Mode { LEVEL, LEVEL_PASSED, LEVEL_FAILED, CARD, SUMMARY }
@@ -42,6 +45,7 @@ func start(lesson: Dictionary, skin_name: String, has_next: bool = false) -> voi
 	_step_count = _session.step_count()
 	_step_index = 0
 	_mode = Mode.LEVEL
+	_calculated = 0
 	_title.text = ("%d. %s" % [int(lesson.order), lesson.title]) if int(lesson.order) > 0 else lesson.title
 	_show_step()
 
@@ -52,6 +56,10 @@ func current_game() -> MiniGame:
 
 func primary_button() -> Button:
 	return _primary
+
+
+func maths_panel() -> MathsPanel:
+	return _maths
 
 
 func title_text() -> String:
@@ -162,6 +170,7 @@ func _clear_stage() -> void:
 		c.queue_free()
 		_stage.remove_child(c)
 	_game = null
+	_maths = null
 
 
 func _show_step() -> void:
@@ -200,6 +209,9 @@ func _show_level(level: Dictionary) -> void:
 	_stage.add_child(_game)
 	_game.setup(level, _skin)
 	_game.attempt_finished.connect(_on_attempt.bind(level))
+	_maths = MathsPanel.new()
+	_stage.add_child(_maths)
+	_maths.setup(level, _game)
 
 
 ## The briefing, the naming card and the recap share one layout.
@@ -286,6 +298,9 @@ func _show_summary() -> void:
 	_prompt.text = "Lesson complete!"
 	_hint.text = _lesson.concept
 	_status.text = "%d of 3 stars" % stars
+	if _calculated > 0:
+		_status.text += "   Extra credit: %d calculated" % _calculated
+	extra_credit.emit(_lesson.id, _calculated)
 	_status.add_theme_color_override("font_color", Palette.GOOD)
 	_stars_row.value = stars
 	_stars_row.visible = true
@@ -311,6 +326,9 @@ func _on_attempt(result: Dictionary, level: Dictionary) -> void:
 		var stars := LevelSim.stars_for(level, _attempts)
 		_session.submit_level(true, stars)
 		_status.text = "Nice! %d star%s" % [stars, "" if stars == 1 else "s"]
+		if _attempts == 1 and _game.attempt_was_calculated():
+			_calculated += 1
+			_status.text += "  Calculated! Extra credit."
 		_status.add_theme_color_override("font_color", Palette.GOOD)
 		_stars_row.value = stars
 		_stars_row.visible = true

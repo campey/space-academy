@@ -19,8 +19,11 @@ var _aiming := false  # true while a subclass is still aiming a launch
 var _bar: HBoxContainer
 var _burn_dir := 0
 var _burn_time := 0.0
+var _auto_burn := 0.0  # seconds left of a typed burn
+var _typed_burn := false
 var history := AttemptLog.new()
 var _view_radius := 300000.0
+var _frame: Dictionary = {}
 var _stars: Array = []
 var _btn_pro: Button
 var _btn_retro: Button
@@ -75,7 +78,10 @@ func _on_setup() -> void:
 	_burned = false
 	_burn_dir = 0
 	_burn_time = 0.0
+	_auto_burn = 0.0
+	_typed_burn = false
 	_view_radius = LevelSim.view_radius(level)
+	_frame = LevelSim.view_frame(level)
 	_set_controls_enabled(true)
 	if _btn_warp != null:
 		_btn_warp.text = "Warp x1"
@@ -93,6 +99,8 @@ func apply_reference() -> void:
 func begin_thrust(dir: int) -> void:
 	if _locked or _aiming:
 		return
+	_typed_burn = false
+	_auto_burn = 0.0
 	_thrust = dir
 	_burn_dir = dir
 	_burn_time = 0.0
@@ -106,6 +114,25 @@ func end_thrust() -> void:
 	_thrust = 0
 	if was_burning and _burned and not _locked:
 		check_orbit()
+
+
+## Burn for exactly `seconds` (the flight computer), starting now, then check the
+## orbit as if the button had been let go. Returns an error message, or "".
+func burn_typed(seconds: float, dir: String) -> String:
+	if _aiming:
+		return "Launch first."
+	if _locked:
+		return "This attempt is done."
+	if seconds <= 0.0:
+		return "The burn time needs to be more than 0."
+	begin_thrust(1 if dir == "prograde" else -1)
+	_auto_burn = seconds
+	_typed_burn = true
+	return ""
+
+
+func attempt_was_calculated() -> bool:
+	return _typed_burn
 
 
 func check_orbit() -> void:
@@ -183,7 +210,13 @@ func _physics_process(delta: float) -> void:
 		_time += LevelSim.BURN_DT
 		if thrust != 0:
 			_burn_time += LevelSim.BURN_DT
+			if _auto_burn > 0.0:
+				_auto_burn -= LevelSim.BURN_DT
+				if _auto_burn <= 1e-6:
+					thrust = 0  # the typed burn is done: coast for the rest of this frame
 		guard += 1
+	if _typed_burn and _auto_burn <= 1e-6 and _thrust != 0 and not _locked:
+		end_thrust()
 
 
 func _process(delta: float) -> void:
@@ -218,7 +251,7 @@ func _draw() -> void:
 	if _aiming:
 		_draw_aim()
 		return
-	var view := WorldView.fit(size - Vector2(0, 200), _view_radius)
+	var view := WorldView.from_frame(_frame, size - Vector2(0, 200))
 	SceneDraw.background(self, size, _stars)
 	SceneDraw.planet(self, view, level)
 	SceneDraw.goal_and_story(self, view, level)

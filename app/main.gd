@@ -63,6 +63,9 @@ func open_node(index: int) -> void:
 	_player.start(lesson, store.skin, index + 1 < nodes.size())
 	_player.closed.connect(func(): show_map.call_deferred())
 	_player.attempt_scored.connect(_on_attempt_scored)
+	_player.extra_credit.connect(func(id: String, n: int):
+		store.record_calculated(id, n)
+		store.save())
 	_player.lesson_completed.connect(_on_lesson_completed)
 
 

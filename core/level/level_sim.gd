@@ -236,6 +236,46 @@ static func view_radius(level: Dictionary) -> float:
 	return ext
 
 
+## What the camera shows: { center (world metres), radius (metres) }. A short hop
+## from the surface gets a close-up of the ground it flies over; everything else
+## shows the whole planet.
+static func view_frame(level: Dictionary) -> Dictionary:
+	var hop := local_hop_angle(level)
+	if is_nan(hop):
+		return {"center": Vector2.ZERO, "radius": view_radius(level)}
+	var radius: float = level.planet.radius
+	var start := start_pos(level)
+	var phi := deg_to_rad(hop)
+	var land := Vector2(sin(phi), -cos(phi)) * radius
+	var first := initial_state(level)
+	var el := OrbitMath.elements(level.planet.mu, first.pos, first.vel)
+	var peak := maxf(float(el.apoapsis) - radius, 0.0) if el.bound else 0.0
+	var mid := (start + land) * 0.5
+	var centre := mid + mid.normalized() * peak * 0.45
+	var half := maxf(start.distance_to(land) * 0.8, maxf(peak * 1.4, 9000.0))
+	return {"center": centre, "radius": half}
+
+
+## For a short hop from the surface (a landing zone, or a free throw, within 15°
+## of the start), the angle it lands at; otherwise NAN.
+static func local_hop_angle(level: Dictionary) -> float:
+	if level.control != "slingshot":
+		return NAN
+	if start_pos(level).length() > float(level.planet.radius) + 5000.0:
+		return NAN
+	for g in level.goals:
+		if g.type == "land_in_zone":
+			return float(g.center_deg) if absf(g.center_deg) <= 15.0 else NAN
+	var types: Array = level.goals.map(func(g): return g.type)
+	if types != ["any"]:
+		return NAN
+	var first := initial_state(level)
+	var land = landing_angle_deg(level.planet.mu, level.planet.radius, first.pos, first.vel)
+	if land == null or absf(land) > 15.0:
+		return NAN
+	return float(land)
+
+
 ## Degrees clockwise from the launch point where a flight meets the ground, or null.
 static func landing_angle_deg(mu: float, radius: float, pos: Vector2, vel: Vector2):
 	var pts := OrbitMath.trajectory_points(mu, radius, pos, vel, LANDING_DT, LANDING_MAX_STEPS)

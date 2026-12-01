@@ -368,3 +368,39 @@ func test_stones_show_p_r_and_f_for_the_extra_nodes() -> void:
 	assert_eq(stones[10].text, "R")
 	assert_eq(stones[11].text, "F")
 	assert_eq(stones[0].text, "1")
+
+# ---- Maths panel and extra credit ------------------------------------------------
+
+func test_the_maths_panel_is_open_on_guided_levels_and_shows_the_answer() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	m.open_lesson(0)
+	var p: LessonPlayer = m.current_player()
+	p.size = Vector2(1080, 1920)
+	await get_tree().process_frame
+	_start_first_level(p)
+	await get_tree().process_frame
+	var panel: MathsPanel = p.maths_panel()
+	assert_not_null(panel)
+	assert_true(panel.is_open(), "open by default on a play level")
+	assert_string_contains(panel.shown_text(), "Mission maths")
+
+func test_typing_the_answer_first_time_earns_calculated_extra_credit() -> void:
+	var m := _main()
+	await get_tree().process_frame
+	m.open_lesson(0)
+	var p: LessonPlayer = m.current_player()
+	p.size = Vector2(1080, 1920)
+	await get_tree().process_frame
+	_start_first_level(p)
+	await get_tree().process_frame
+	# Level 1 is free play; continue to level 2 (the first crate).
+	p.current_game().apply_reference()
+	p.current_game()._process(10.0)
+	p.primary_button().pressed.emit()
+	await get_tree().process_frame
+	var g: SlingshotGame = p.current_game()
+	var r := MissionMaths.recipe(g.level)
+	p.maths_panel().type_launch(r.needed.speed, r.needed.angle)
+	g._process(10.0)
+	assert_string_contains(p.status_text(), "Calculated")

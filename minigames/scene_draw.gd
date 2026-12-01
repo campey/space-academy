@@ -19,9 +19,20 @@ static func background(ci: CanvasItem, area: Vector2, stars: Array) -> void:
 
 static func planet(ci: CanvasItem, view: WorldView, level: Dictionary) -> void:
 	var r: float = level.planet.radius * view.scale
-	ci.draw_circle(view.center, r * 1.06, Color(Palette.PLANET_EDGE.r, Palette.PLANET_EDGE.g, Palette.PLANET_EDGE.b, 0.18))
-	ci.draw_circle(view.center, r, Palette.PLANET)
-	ci.draw_arc(view.center, r, 0.0, TAU, 96, Palette.PLANET_EDGE, 3.0, true)
+	# Enough points that the horizon stays smooth even in a close-up.
+	var n := clampi(int(r / 3.0), 96, 4096)
+	ci.draw_colored_polygon(_disc(view.center, r * 1.06, n), Color(Palette.PLANET_EDGE.r, Palette.PLANET_EDGE.g, Palette.PLANET_EDGE.b, 0.18))
+	ci.draw_colored_polygon(_disc(view.center, r, n), Palette.PLANET)
+	ci.draw_arc(view.center, r, 0.0, TAU, n, Palette.PLANET_EDGE, 3.0, true)
+
+
+static func _disc(c: Vector2, r: float, n: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	pts.resize(n)
+	for i in n:
+		var a := TAU * float(i) / float(n)
+		pts[i] = c + Vector2(cos(a), sin(a)) * r
+	return pts
 
 
 static func dashed_circle(ci: CanvasItem, c: Vector2, radius: float, color: Color, width: float) -> void:

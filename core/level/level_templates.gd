@@ -52,19 +52,34 @@ static func make(skill: String, seed_value: int, hard: bool = false) -> Dictiona
 
 static func _gravity(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
 	var behind := rng.randf() < 0.3
-	var pr := snappedf(rng.randf_range(1100.0, 1650.0), 10.0) * (-1.0 if behind else 1.0)
-	var ra := snappedf(rng.randf_range(450.0, 850.0), 10.0)
-	var lv := {"control": "slingshot", "launch_radius": SURFACE, "max_speed": 2100.0,
+	var short := rng.randf() < 0.5
+	var pr: float
+	var ra: float
+	if short:
+		# A short hop: the ground is nearly flat, so the parabola works.
+		var v := rng.randf_range(430.0, 720.0)
+		var elev := deg_to_rad(rng.randf_range(35.0, 55.0))
+		pr = snappedf(v * cos(elev), 10.0)
+		ra = snappedf(v * sin(elev), 10.0)
+	else:
+		pr = snappedf(rng.randf_range(1100.0, 1650.0), 10.0)
+		ra = snappedf(rng.randf_range(450.0, 850.0), 10.0)
+	if behind:
+		pr = -pr
+	var lv := {"control": "slingshot", "launch_radius": SURFACE, "max_speed": 1200.0 if short else 2100.0,
 		"reference": {"prograde": pr, "radial": ra}}
 	var probe := LevelSim.with_defaults(lv.merged({"goals": [{"type": "land_in_zone", "center_deg": 0.0, "half_width_deg": 5.0}]}))
 	var res := LevelSim.evaluate_state(probe, LevelSim.start_pos(probe), LevelSim.velocity_from(pr, ra))
 	if res.landing_angle_deg == null:
 		return {}
 	var angle := snappedf(res.landing_angle_deg, 0.1)
-	if absf(angle) < 38.0 or absf(angle) > 110.0:
+	if short and (absf(angle) < 2.5 or absf(angle) > 8.5):
+		return {}
+	if not short and (absf(angle) < 38.0 or absf(angle) > 110.0):
 		return {}  # too close to camp to see, or nearly round the planet: draw again
 	var km := maxi(roundi(absf(deg_to_rad(angle)) * PLANET / 1000.0), 1)
-	lv["goals"] = [{"type": "land_in_zone", "center_deg": angle, "half_width_deg": 4.0 if hard else 6.0}]
+	var half := (0.9 if hard else 1.0) if short else (5.0 if hard else 6.0)
+	lv["goals"] = [{"type": "land_in_zone", "center_deg": angle, "half_width_deg": half}]
 	lv["prompt"] = "Land in the glowing zone."
 	if behind:
 		lv["story"] = {"text": "Field work done. Base is %d km behind you. Get home!" % km, "marker": "base"}

@@ -17,6 +17,7 @@ var rng := RandomNumberGenerator.new()
 var report: Array = []
 var shot_count := 0
 var seen_screens := {}
+var calculated_runs := 0  # levels the bot solved by typing into the flight computer
 
 
 func _initialize() -> void:
@@ -26,6 +27,8 @@ func _initialize() -> void:
 	rng.seed = int(args[1]) if args.size() > 1 else 42
 	root.size = Vector2i(540, 960)
 	main = load("res://app/main.tscn").instantiate()
+	# Start from a fresh save so earlier runs cannot change the map.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://playtest.json"))
 	main.store_path = "user://playtest.json"
 	root.add_child(main)
 	_run.call_deferred()
@@ -241,6 +244,40 @@ func _play_human_adjust(g: LaunchBurnGame, noise: float) -> void:
 	await _frames(2)
 
 
+## On the first lesson's target levels, do the maths like a keen learner: open
+## the panel, type the recipe's numbers and tap Launch.
+func _should_calculate(g: SlingshotGame) -> bool:
+	if main.current_player() == null or main.current_player().maths_panel() == null:
+		return false
+	var r := MissionMaths.recipe(g.level)
+	return g.level.id.begins_with("u1l1") and r.get("needed", {}).has("speed")
+
+
+func _play_calculated(p: LessonPlayer, g: SlingshotGame) -> void:
+	var panel: MathsPanel = p.maths_panel()
+	if not panel.is_open():
+		await _tap(panel._toggle)
+	await _frames(3)
+	var r := MissionMaths.recipe(g.level)
+	panel._speed.text = str(snappedf(r.needed.speed, 0.1))
+	panel._angle.text = str(snappedf(r.needed.angle, 0.1))
+	await _shot_once("maths_typed_" + str(MissionMaths.mode_for(g.level)))
+	var launch_btn: Button = panel._launch_row.get_child(2)
+	await _tap(launch_btn)
+	await _frames(3)
+	if g.history.entries.is_empty():
+		_log("  PROBLEM: tapping Launch in the flight computer did not launch (%s)" % panel._msg.text)
+		await _play_slingshot(g, 1.5)
+		return
+	var guard := 0
+	while not p.primary_button().visible and guard < 600:
+		guard += 1
+		await _frames(2)
+	if "Calculated" in p.status_text():
+		calculated_runs += 1
+	_log("  level %s by flight computer: %s" % [g.level.id, p.status_text()])
+
+
 func _play_level(p: LessonPlayer, g: MiniGame, attempt: int) -> void:
 	var noise := 3.0 if attempt == 1 else 1.5
 	if g is LaunchBurnGame:
@@ -248,6 +285,8 @@ func _play_level(p: LessonPlayer, g: MiniGame, attempt: int) -> void:
 	elif g is BurnGame:
 		await _shot_once("burn_%s" % g.level.get("skill", "lesson"))
 		await _play_burn(g, g.level.reference.plan[0])
+	elif g is SlingshotGame and attempt == 1 and _should_calculate(g):
+		await _play_calculated(p, g)
 	elif g is SlingshotGame:
 		await _play_slingshot(g, noise)
 	# Wait for the result panel (a slingshot needs its flight animation).
@@ -367,4 +406,5 @@ func _run() -> void:
 	var f := FileAccess.open(out_dir + "/playtest_report.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  "))
 	f.close()
+	_log("levels solved by the flight computer: %d" % calculated_runs)
 	quit()

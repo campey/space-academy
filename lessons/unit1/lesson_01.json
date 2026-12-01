@@ -21,10 +21,10 @@
         }
       ],
       "preview": "full",
-      "max_speed": 1500,
+      "max_speed": 1200,
       "reference": {
-        "prograde": 800,
-        "radial": 400
+        "prograde": 350,
+        "radial": 350
       },
       "launch_radius": 100200.0,
       "story": {
@@ -40,15 +40,15 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": 37.8,
-          "half_width_deg": 6.0
+          "center_deg": 3.8,
+          "half_width_deg": 1.0
         }
       ],
       "preview": "full",
-      "max_speed": 1800,
+      "max_speed": 1200,
       "reference": {
-        "prograde": 1300,
-        "radial": 600
+        "prograde": 350,
+        "radial": 350
       },
       "launch_radius": 100200.0,
       "story": {
@@ -65,15 +65,15 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": 51.8,
-          "half_width_deg": 6.0
+          "center_deg": 7.5,
+          "half_width_deg": 1.0
         }
       ],
       "preview": "fading",
-      "max_speed": 2000,
+      "max_speed": 1200,
       "reference": {
-        "prograde": 1400,
-        "radial": 700
+        "prograde": 490,
+        "radial": 490
       },
       "launch_radius": 100200.0,
       "story": {
@@ -90,19 +90,19 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": -43.4,
-          "half_width_deg": 6.0
+          "center_deg": -11.5,
+          "half_width_deg": 1.0
         }
       ],
       "preview": "fading",
-      "max_speed": 1800,
+      "max_speed": 1200,
       "reference": {
-        "prograde": -1300,
-        "radial": 700
+        "prograde": -600,
+        "radial": 600
       },
       "launch_radius": 100200.0,
       "story": {
-        "text": "Field work done. Get back to base, it is behind you!",
+        "text": "Field work done. Base is 20 km behind you. Flat-ground maths will not quite get you home!",
         "marker": "base"
       },
       "markers": false
@@ -115,19 +115,19 @@
       "goals": [
         {
           "type": "land_in_zone",
-          "center_deg": 69.4,
+          "center_deg": 37.8,
           "half_width_deg": 6.0
         }
       ],
       "preview": "off",
       "max_speed": 2000,
       "reference": {
-        "prograde": 1500,
-        "radial": 800
+        "prograde": 1300,
+        "radial": 600
       },
       "launch_radius": 100200.0,
       "story": {
-        "text": "A storm is rolling in and the guide is down. One more crate run, by feel.",
+        "text": "A storm is rolling in and the guide is down. One more crate run, far across the curve of the planet.",
         "marker": "crate"
       },
       "markers": false
@@ -142,7 +142,8 @@
     "points": [
       "Gravity keeps pulling the meerkat toward the planet, so every throw curves back down.",
       "Launch speed and launch angle decide where it lands.",
-      "A faster, flatter throw lands farther away. A straight-up throw comes back down where it started."
+      "For a short hop the ground is nearly flat: d = v\u00b2 \u00d7 sin(2\u03b8) / g, so at 45\u00b0 you need v = \u221a(g \u00d7 d).",
+      "For a long throw the planet curves away underneath, so the flat maths lands too far: use the round-planet maths."
     ]
   },
   "skill": "gravity"

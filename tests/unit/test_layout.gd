@@ -21,7 +21,7 @@ func _all_levels() -> Array:
 
 func _view(lv: Dictionary) -> WorldView:
 	var area := STAGE if lv.control == "slingshot" else STAGE - Vector2(0.0, 200.0)
-	return WorldView.fit(area, LevelSim.view_radius(lv))
+	return WorldView.for_level(lv, area)
 
 
 func _has_marker(lv: Dictionary) -> bool:
@@ -54,10 +54,13 @@ func test_props_and_the_launch_point_are_on_screen() -> void:
 	assert_eq(off, [], "things drawn off screen")
 
 
-func test_landing_zones_are_well_away_from_the_launch_point() -> void:
-	var close: Array = []
+func test_landing_zones_are_wide_enough_to_hit() -> void:
+	var narrow: Array = []
 	for lv in _all_levels():
+		var view := _view(lv)
 		for g in lv.goals:
-			if g.type == "land_in_zone" and absf(g.center_deg) < 25.0:
-				close.append("%s (%.1f°)" % [lv.id, g.center_deg])
-	assert_eq(close, [], "zones closer than 25° to the launch point")
+			if g.type == "land_in_zone":
+				var width_px: float = deg_to_rad(2.0 * g.half_width_deg) * lv.planet.radius * view.scale
+				if width_px < 40.0:
+					narrow.append("%s (%d px)" % [lv.id, roundi(width_px)])
+	assert_eq(narrow, [], "zones too small to see and hit")

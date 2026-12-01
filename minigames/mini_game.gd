@@ -22,6 +22,11 @@ func reset() -> void:
 	_on_setup()
 
 
+## True if the attempt just graded used only typed (flight computer) numbers.
+func attempt_was_calculated() -> bool:
+	return false
+
+
 ## Play the level's stored reference solution. Used by tests and demos.
 func apply_reference() -> void:
 	pass
