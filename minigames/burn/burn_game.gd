@@ -21,6 +21,7 @@ var _burn_dir := 0
 var _burn_time := 0.0
 var _auto_burn := 0.0  # seconds left of a typed burn
 var _typed_burn := false
+var _heading := Vector2.ZERO  # where the rocket points on screen, turned smoothly
 var history := AttemptLog.new()
 var _view_radius := 300000.0
 var _frame: Dictionary = {}
@@ -80,6 +81,7 @@ func _on_setup() -> void:
 	_burn_time = 0.0
 	_auto_burn = 0.0
 	_typed_burn = false
+	_heading = Vector2.ZERO
 	_view_radius = LevelSim.view_radius(level)
 	_frame = LevelSim.view_frame(level)
 	_set_controls_enabled(true)
@@ -220,8 +222,25 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_turn_rocket(delta)
 	_tick_anim(delta, _desired_anim())
 	queue_redraw()
+
+
+## The rocket points prograde, and swings round to fire its engine retrograde.
+func _turn_rocket(delta: float) -> void:
+	if _vel.length() < 1.0:
+		return
+	var want := _vel.normalized() * (-1.0 if _thrust < 0 else 1.0)
+	if _heading == Vector2.ZERO:
+		_heading = want
+		return
+	_heading = _heading.slerp(want, 1.0 - exp(-delta * 9.0)).normalized()
+
+
+## The rocket's current heading on screen.
+func rocket_heading() -> Vector2:
+	return _heading if _heading != Vector2.ZERO else _vel.normalized()
 
 
 ## Jetpack sparks while burning, a celebration after a pass, dazed after a miss.
@@ -269,12 +288,11 @@ func _draw() -> void:
 		SceneDraw.path(self, view, pts, Color(1, 1, 1, 0.5), 2.5)
 	var at := view.to_screen(_pos)
 	var dir := _vel.normalized()
-	if _thrust != 0:
-		var back := -dir * float(_thrust)
-		draw_colored_polygon(PackedVector2Array([at + back * 78.0 + back.orthogonal() * 12.0, at + back * 78.0 - back.orthogonal() * 12.0, at + back * 128.0]), Palette.ACCENT)
-	Mascot.draw_at(self, at, 42.0, skin, _anim, _anim_t)
-	draw_line(at + dir * 90.0, at + dir * 128.0, Palette.GOOD, 4.0, true)
-	SceneDraw.text(self, at + dir * 134.0, "PRO", 22, Palette.GOOD)
+	# The engine only lights once the rocket has swung round to face the burn.
+	var lined_up := rocket_heading().dot(dir * (-1.0 if _thrust < 0 else 1.0)) > 0.9
+	Rocket.draw(self, at, rocket_heading(), skin, 1.0 if _thrust != 0 and lined_up else 0.0, true, _anim_t)
+	draw_line(at + dir * 84.0, at + dir * 122.0, Palette.GOOD, 4.0, true)
+	SceneDraw.text(self, at + dir * 128.0, "PRO", 22, Palette.GOOD)
 	var el := OrbitMath.elements(mu, _pos, _vel)
 	SceneDraw.text(self, Vector2(24, 44), "T+ %d s    Speed %s" % [roundi(_time), Units.speed_text(_vel.length())], 30)
 	# A gauge of the orbit you have right now (not a prediction), so it is always shown.

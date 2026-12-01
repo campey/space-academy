@@ -9,11 +9,13 @@ var level: Dictionary = {}
 var skin := "meerkat"
 var _anim := "idle"
 var _anim_t := 0.0
+var _board_t := 0.0  # seconds since the level started: the meerkit climbs into the rocket
 
 
 func setup(lv: Dictionary, skin_name: String) -> void:
 	level = lv
 	skin = skin_name
+	_board_t = 0.0
 	_on_setup()
 
 
@@ -42,3 +44,4 @@ func _tick_anim(delta: float, wanted: String) -> void:
 		_anim = wanted
 		_anim_t = 0.0
 	_anim_t += delta
+	_board_t += delta

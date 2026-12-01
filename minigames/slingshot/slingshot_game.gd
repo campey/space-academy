@@ -172,6 +172,27 @@ func _desired_anim() -> String:
 	return "idle"
 
 
+## Which way the rocket is flying now (screen and world share axes).
+func _flight_heading() -> Vector2:
+	if _flight.size() < 2:
+		return LevelSim.start_pos(level).normalized()
+	var f := float(_flight.size() - 1) * clampf(_flight_t, 0.0, 1.0)
+	var i := mini(floori(f), _flight.size() - 2)
+	return (_flight[i + 1] - _flight[i]).normalized()
+
+
+## The rocket at rest, in the sling, or flying. Shared with LaunchBurnGame.
+static func draw_sling(ci: CanvasItem, origin: Vector2, up: Vector2, pull: Vector2, vel: Vector2, skin: String) -> void:
+	var rest := Rocket.standing_centre(origin, up)
+	var at := rest + pull
+	var heading := vel.normalized() if vel.length() > 1.0 else up
+	var tail := at + heading * (Rocket.BASE * Rocket.LENGTH)
+	var side := up.orthogonal()
+	ci.draw_line(origin + side * 34.0 + up * 26.0, tail, Palette.ACCENT, 5.0, true)
+	Rocket.draw(ci, at, heading, skin)
+	ci.draw_line(origin - side * 34.0 + up * 26.0, tail, Palette.ACCENT, 5.0, true)
+
+
 func _view() -> WorldView:
 	return WorldView.from_frame(_frame, size)
 
@@ -192,15 +213,13 @@ func _draw() -> void:
 	var radius: float = level.planet.radius
 	var labelled: bool = level.phase != "play"
 	var ms := 46.0
-	# Standing on the surface, not sunk into it, while aiming.
-	var alt_px := (LevelSim.start_pos(level).length() - radius) * view.scale
-	var lift := Vector2(0.0, -maxf(0.0, ms * 1.5 - alt_px))
+	var up := LevelSim.start_pos(level).normalized()
 	for e in visible_trails():
 		var c := Palette.GOOD if e.passed else Palette.BAD
 		SceneDraw.path(self, view, e.path, Color(c, 0.3), 2.0)
 	match _state:
 		State.IDLE:
-			Mascot.draw_at(self, origin + lift, ms, skin, _anim, _anim_t)
+			Rocket.draw_boarding(self, origin, up, skin, _board_t, ms)
 			SceneDraw.text(self, Vector2(24, 48), "Pull back anywhere, then let go.", 30, Palette.MUTED)
 		State.DRAGGING:
 			var vel := pull_to_velocity(_pull)
@@ -212,13 +231,30 @@ func _draw() -> void:
 					SceneDraw.apsis_markers(self, view, level, pos, vel, labelled)
 			elif level.preview == "fading":
 				SceneDraw.path(self, view, pts, Palette.PREVIEW, 3.0, 0.3, true)
-			var at := origin + lift + _pull
-			draw_line(origin + lift + Vector2(-26, 8), at, Palette.ACCENT, 5.0, true)
-			draw_line(origin + lift + Vector2(26, 8), at, Palette.ACCENT, 5.0, true)
-			Mascot.draw_at(self, at, ms, skin, _anim, _anim_t)
+			draw_sling(self, origin, up, _pull, vel, skin)
 			SceneDraw.angle_gauge(self, origin, vel)
 			SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %s" % [roundi(LevelSim.launch_angle_deg(vel)), Units.speed_text(vel.length())], 32)
 		State.FLYING, State.DONE:
 			SceneDraw.path(self, view, _flight, Color(1, 1, 1, 0.45), 2.0, 1.0 if _orbiting else _flight_t)
-			Mascot.draw_at(self, view.to_screen(meerkat_position()), ms, skin, _anim, _anim_t)
+			_draw_rocket_in_flight(view, ms)
 	SceneDraw.history_panel(self, history, 100.0)
+
+
+## Flying nose-first along the path. After touching down: upright with the
+## meerkit hopping out to wave if it hit the target, nose-down in the sand if not.
+func _draw_rocket_in_flight(view: WorldView, ms: float) -> void:
+	var at := view.to_screen(meerkat_position())
+	var landed: bool = _state == State.DONE and _result.get("outcome") == "crashed"
+	if not landed:
+		Rocket.draw(self, at, _flight_heading(), skin)
+		return
+	var up := meerkat_position().normalized()
+	var side := -up.orthogonal()
+	var passed: bool = not history.entries.is_empty() and history.entries.back().passed
+	if passed:
+		Rocket.draw(self, Rocket.standing_centre(at, up), up, skin, 0.0, false)
+	else:
+		var dir := _flight_heading()
+		Rocket.draw(self, at - dir * (0.34 * Rocket.LENGTH), dir, skin, 0.0, false)
+		side = side if side.dot(dir) > 0.0 else -side  # hop out ahead of the buried nose, clear of the tail
+	Mascot.draw_at(self, at + side * (Rocket.LENGTH * 0.62) + up * (ms * 1.45), ms, skin, _anim, _anim_t)

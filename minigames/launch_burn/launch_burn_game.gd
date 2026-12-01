@@ -148,8 +148,7 @@ func _draw_aim() -> void:
 	for e in visible_trails():
 		SceneDraw.path(self, view, e.path, Color(Palette.GOOD if e.passed else Palette.BAD, 0.3), 2.0)
 	var ms := 42.0
-	var alt_px := (LevelSim.start_pos(level).length() - radius) * view.scale
-	var lift := Vector2(0.0, -maxf(0.0, ms * 1.5 - alt_px))
+	var up := LevelSim.start_pos(level).normalized()
 	if _dragging:
 		var vel := pull_to_velocity(_pull)
 		var pos := LevelSim.start_pos(level)
@@ -160,13 +159,10 @@ func _draw_aim() -> void:
 				SceneDraw.apsis_markers(self, view, level, pos, vel, level.phase != "play")
 		elif level.preview == "fading":
 			SceneDraw.path(self, view, pts, Palette.PREVIEW, 3.0, 0.3, true)
-		var at := origin + lift + _pull
-		draw_line(origin + lift + Vector2(-26, 8), at, Palette.ACCENT, 5.0, true)
-		draw_line(origin + lift + Vector2(26, 8), at, Palette.ACCENT, 5.0, true)
-		Mascot.draw_at(self, at, ms, skin, _anim, _anim_t)
+		SlingshotGame.draw_sling(self, origin, up, _pull, vel, skin)
 		SceneDraw.angle_gauge(self, origin, vel)
 		SceneDraw.text(self, Vector2(24, 48), "Angle %d°    Speed %s" % [roundi(LevelSim.launch_angle_deg(vel)), Units.speed_text(vel.length())], 32)
 	else:
-		Mascot.draw_at(self, origin + lift, ms, skin, _anim, _anim_t)
+		Rocket.draw_boarding(self, origin, up, skin, _board_t, ms)
 		SceneDraw.text(self, Vector2(24, 48), "Pull back to launch. Then burn to adjust.", 30, Palette.MUTED)
 	SceneDraw.history_panel(self, history, 140.0)
