@@ -2,7 +2,7 @@
   "id": "u1l1",
   "order": 1,
   "title": "Yeet",
-  "concept": "Gravity bends every throw into an arc",
+  "concept": "Gravity bends every launch into an arc",
   "card": {
     "term": "Gravity",
     "title": "Gravity pulls you back",
@@ -28,7 +28,7 @@
       },
       "launch_radius": 100200.0,
       "story": {
-        "text": "Camp Dune, field day. Fling the cadet across the sand and see how a throw behaves."
+        "text": "Camp Dune, field day. Slingshot the rocket across the sand and see how a launch behaves."
       },
       "markers": false
     },
@@ -52,7 +52,7 @@
       },
       "launch_radius": 100200.0,
       "story": {
-        "text": "A supply crate dropped just over the dune. Launch the cadet to reach it!",
+        "text": "A supply crate dropped just over the dune. Launch the rocket to reach it!",
         "marker": "crate"
       },
       "markers": false
@@ -77,7 +77,7 @@
       },
       "launch_radius": 100200.0,
       "story": {
-        "text": "A second crate landed further out. Throw a little harder.",
+        "text": "A second crate landed further out. A little more \u0394v this time.",
         "marker": "crate"
       },
       "markers": false
@@ -134,16 +134,16 @@
     }
   ],
   "intro": {
-    "title": "Mission: yeet the meerkat",
+    "title": "Mission: yeet the rocket",
     "body": "You are on a small planet with a meerkit, a little rocket and a giant slingshot. The slingshot gives the rocket a kick: a change in velocity called delta-v, written \u0394v. Rockets spend \u0394v like fuel money, so we count it from the start. Pull back, let go, and watch where it lands."
   },
   "recap": {
     "title": "Gravity, in three lines",
     "points": [
-      "Gravity keeps pulling the meerkat toward the planet, so every throw curves back down.",
+      "Gravity keeps pulling the rocket toward the planet, so every launch curves back down.",
       "Your launch \u0394v (the kick from the slingshot) and launch angle decide where it lands. From standing still, \u0394v is your launch speed.",
       "For a short hop the ground is nearly flat: d = v\u00b2 \u00d7 sin(2\u03b8) / g, so at 45\u00b0 you need v = \u221a(g \u00d7 d).",
-      "For a long throw the planet curves away underneath, so the flat maths lands too far: use the round-planet maths."
+      "For a long launch the planet curves away underneath, so the flat maths lands too far: use the round-planet maths."
     ]
   },
   "skill": "gravity"

@@ -6,7 +6,7 @@
   "card": {
     "term": "Apoapsis",
     "title": "Apoapsis",
-    "body": "The highest point of your path is called the apoapsis. Throw harder and it climbs higher.",
+    "body": "The highest point of your path is called the apoapsis. Launch with more \u0394v and it climbs higher.",
     "visual": "apoapsis"
   },
   "levels": [
@@ -14,7 +14,7 @@
       "id": "u1l2a",
       "phase": "play",
       "control": "slingshot",
-      "prompt": "Throw straight up.",
+      "prompt": "Launch straight up.",
       "goals": [
         {
           "type": "any"
@@ -28,14 +28,14 @@
       },
       "launch_radius": 100200.0,
       "story": {
-        "text": "Tower test. Throw straight up and watch how high the cadet climbs."
+        "text": "Tower test. Launch straight up and watch how high the rocket climbs."
       }
     },
     {
       "id": "u1l2b",
       "phase": "play",
       "control": "slingshot",
-      "prompt": "Throw it high: at least 20 km up.",
+      "prompt": "Go high: at least 20 km up.",
       "goals": [
         {
           "type": "apoapsis_alt_at_least",
@@ -129,13 +129,13 @@
   ],
   "intro": {
     "title": "Mission: how high can it go?",
-    "body": "This time you throw straight up and aim for a height, measured from the ground. A harder throw goes higher, but by how much? Find out."
+    "body": "This time you launch straight up and aim for a height, measured from the ground. More \u0394v goes higher, but by how much? Find out."
   },
   "recap": {
     "title": "Reaching higher",
     "points": [
       "The highest point of a flight is called the apoapsis.",
-      "Throwing harder raises the apoapsis, and it climbs fast: far more than double the height for double the speed.",
+      "More launch \u0394v raises the apoapsis, and it climbs fast: far more than double the height for double the \u0394v.",
       "Heights here are measured from the ground, so a 100 km apoapsis means 100 km above the surface."
     ]
   },

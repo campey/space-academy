@@ -193,7 +193,7 @@
     "points": [
       "Prograde means along your direction of travel. Retrograde means against it.",
       "A prograde burn raises the opposite side of your orbit, the apoapsis. A retrograde burn lowers it.",
-      "A small speed change moves the orbit a lot: about +454 km/h (+126 m/s) lifted the far side from 20 km to 60 km."
+      "A small \u0394v moves the orbit a lot: about +454 km/h (+126 m/s) lifted the far side from 20 km to 60 km."
     ]
   },
   "skill": "burns"

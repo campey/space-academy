@@ -14,8 +14,8 @@ const NAMES := {
 	"adjust": "Adjusting after launch",
 }
 const REMINDERS := {
-	"gravity": "Gravity pulls every throw back down, and launch speed and angle decide where it lands.",
-	"apoapsis": "The highest point of a flight is the apoapsis, and throwing harder raises it fast.",
+	"gravity": "Gravity pulls every launch back down, and launch Δv and angle decide where it lands.",
+	"apoapsis": "The highest point of a flight is the apoapsis, and more launch Δv raises it fast.",
 	"orbit": "An orbit is falling around the planet and always missing it, thanks to sideways speed.",
 	"ellipse": "A stretched orbit has a low point, the periapsis, and a high point, the apoapsis.",
 	"escape": "Past the escape velocity, gravity can never pull you back.",

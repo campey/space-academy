@@ -156,7 +156,7 @@ static func _landing(lv: Dictionary) -> Dictionary:
 	flat_step.formula = "Flat-ground guess:  v = √(g × d)"
 	flat_step.value = "%s m/s, which lands %s" % [_n(v_flat), ("%d km too far" % roundi(miss_km)) if not is_inf(miss_km) else "in orbit"]
 	return {
-		"title": "Mission maths: a long throw round a curved planet",
+		"title": "Mission maths: a long launch round a curved planet",
 		"given": _planet_givens(lv) + givens + ["Start: r = %s m,  Φ = %s° round the planet" % [_n(r), _f(phi, 1)]],
 		"steps": [
 			flat_step,
@@ -177,7 +177,7 @@ static func _straight_up(lv: Dictionary) -> Dictionary:
 	var h := _target_apoapsis_alt(lv)
 	var v := sqrt(2.0 * mu * (1.0 / r - 1.0 / (radius + h)))
 	return {
-		"title": "Mission maths: how fast to throw straight up",
+		"title": "Mission maths: how much Δv to go straight up",
 		"given": _planet_givens(lv) + ["Start: r = %s m" % _n(r), "Target height: h = %s m" % _n(h)],
 		"steps": [
 			{"formula": "v = √(2μ × (1/r − 1/(R + h)))",
@@ -206,7 +206,7 @@ static func _sideways(lv: Dictionary) -> Dictionary:
 	var ra := radius + _target_apoapsis_alt(lv)
 	var v := _vis_viva(mu, r, ra)
 	return {
-		"title": "Mission maths: throw sideways to reach a height",
+		"title": "Mission maths: launch sideways to reach a height",
 		"given": _planet_givens(lv) + ["Start (low point): r = %s m" % _n(r), "Target high point: r_a = %s m" % _n(ra)],
 		"steps": [
 			{"formula": "v = √(2μ × r_a / (r × (r + r_a)))",
@@ -295,7 +295,7 @@ static func _circularise(lv: Dictionary) -> Dictionary:
 static func _nudge(lv: Dictionary) -> Dictionary:
 	var r := _sideways(lv)
 	r.title = "Mission maths: launch straight onto the target height"
-	r.answer = r.answer.replace("Answer: throw sideways", "Answer: launch sideways") + ", then press Check orbit"
+	r.answer = r.answer + ", then press Check orbit"
 	return r
 
 

@@ -88,9 +88,9 @@ static func km(metres: float) -> String:
 
 static func _outcome_hint(wanted: String, got: String) -> String:
 	if got == "crashed":
-		return "The meerkat hit the ground. Add more sideways speed so it keeps missing the planet."
+		return "The rocket hit the ground. Add more sideways speed so it keeps missing the planet."
 	if got == "escaped" and wanted != "escaped":
-		return "Too fast: the meerkat left the planet for good. Ease off."
+		return "Too fast: the rocket left the planet for good. Ease off."
 	if got == "orbit" and wanted == "escaped":
 		return "Still in orbit. You need more speed to escape."
 	return "That is not the %s we are after. Try again." % wanted

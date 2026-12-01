@@ -85,8 +85,8 @@ static func _gravity(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
 		lv["story"] = {"text": "Field work done. Base is %d km behind you. Get home!" % km, "marker": "base"}
 	else:
 		var texts := [
-			"A supply crate landed %d km out. Launch the cadet to reach it!",
-			"The rover dropped a supply crate %d km away. Throw the cadet over to fetch it!",
+			"A supply crate landed %d km out. Launch the rocket to reach it!",
+			"The rover dropped a supply crate %d km away. Slingshot the rocket over to fetch it!",
 			"Mission Control dropped a parcel %d km from camp. Fetch it!",
 		]
 		lv["story"] = {"text": texts[rng.randi() % texts.size()] % km, "marker": "crate"}
@@ -153,7 +153,7 @@ static func _escape(rng: RandomNumberGenerator, hard: bool) -> Dictionary:
 		"reference": {"prograde": p, "radial": 0.0}, "goals": [{"type": "outcome_is", "value": "escaped"}]}
 	lv["prompt"] = "Escape the planet."
 	var texts := [
-		"The probe launch window is open. Throw the cadet fast enough to never come back.",
+		"The probe launch window is open. Launch the rocket fast enough to never come back.",
 		"A comet is passing. Leave the planet's pull to hitch a ride.",
 		"Mission Control wants a deep-space pickup. Escape the planet.",
 	]

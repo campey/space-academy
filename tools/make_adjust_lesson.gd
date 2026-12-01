@@ -54,10 +54,10 @@ func _initialize() -> void:
 		"intro": {"title": "Mission: launch, then adjust",
 			"body": "The slingshot is quick but rough. This time you launch first, then use your burn buttons to fine-tune the orbit onto a tight target. Let go of a burn button to check your orbit."},
 		"card": {"term": "Trim burn", "title": "Launch, then trim", "visual": "adjust",
-			"body": "Each pixel of pull changes your launch speed by about 36 km/h, too coarse for a tight target. A short burn right after launch changes your speed in tiny steps, so you can trim your orbit onto the target."},
+			"body": "Each pixel of pull changes your launch Δv by about 36 km/h, too coarse for a tight target. A short burn right after launch adds Δv in tiny steps, so you can trim your orbit onto the target."},
 		"recap": {"title": "Launch, then adjust", "points": [
 			"A slingshot launch is quick but coarse: about 36 km/h for every pixel of pull.",
-			"A short burn after launch trims your speed in tiny steps, so the orbit lands on the target.",
+			"A short burn after launch trims your Δv in tiny steps, so the orbit lands on the target.",
 			"To reach a round orbit at a new height, launch up to that height, then burn prograde at the high point."]},
 		"levels": [a, b, c, d, e],
 	}

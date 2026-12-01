@@ -6,7 +6,7 @@
   "card": {
     "term": "Escape velocity",
     "title": "Escape velocity",
-    "body": "Past a certain speed the meerkat never falls back. That speed is the escape velocity, about 1.41 times the speed of a circular orbit.",
+    "body": "Past a certain speed the rocket never falls back. That speed is the escape velocity, about 1.41 times the speed of a circular orbit.",
     "visual": "escape"
   },
   "levels": [
@@ -14,7 +14,7 @@
       "id": "u1l7a",
       "phase": "play",
       "control": "slingshot",
-      "prompt": "Throw it as hard as you can.",
+      "prompt": "Launch with as much \u0394v as you can.",
       "goals": [
         {
           "type": "any"
@@ -27,14 +27,14 @@
         "radial": 0
       },
       "story": {
-        "text": "Launch pad. Throw as hard as you can."
+        "text": "Launch pad. Give it all the \u0394v you can."
       }
     },
     {
       "id": "u1l7b",
       "phase": "play",
       "control": "slingshot",
-      "prompt": "Throw it so it never comes back.",
+      "prompt": "Launch so it never comes back.",
       "goals": [
         {
           "type": "outcome_is",
@@ -48,7 +48,7 @@
         "radial": 0
       },
       "story": {
-        "text": "A probe is leaving for the asteroid belt. Throw the cadet fast enough to never come back."
+        "text": "A probe is leaving for the asteroid belt. Launch the rocket fast enough to never come back."
       }
     },
     {
@@ -118,7 +118,7 @@
   ],
   "intro": {
     "title": "Mission: leave",
-    "body": "How fast must you throw for the meerkat to never come back? Throw harder and harder and watch what the path does."
+    "body": "How fast must you launch for the rocket to never come back? Add more and more \u0394v and watch what the path does."
   },
   "recap": {
     "title": "Escaping gravity",

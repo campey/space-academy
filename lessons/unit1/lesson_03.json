@@ -6,7 +6,7 @@
   "card": {
     "term": "Orbit",
     "title": "Falling around the planet",
-    "body": "Throw sideways fast enough and the ground curves away as fast as you fall. You keep missing the planet: that is an orbit.",
+    "body": "Launch sideways fast enough and the ground curves away as fast as you fall. You keep missing the planet: that is an orbit.",
     "visual": "orbit"
   },
   "levels": [
@@ -14,7 +14,7 @@
       "id": "u1l3a",
       "phase": "play",
       "control": "slingshot",
-      "prompt": "Throw it sideways, as hard as you can.",
+      "prompt": "Launch sideways, with as much \u0394v as you can.",
       "goals": [
         {
           "type": "any"
@@ -27,7 +27,7 @@
         "radial": 0
       },
       "story": {
-        "text": "You are on the high platform now. Throw sideways and see what happens."
+        "text": "You are on the high platform now. Launch sideways and see what happens."
       }
     },
     {
@@ -48,7 +48,7 @@
         "radial": 0
       },
       "story": {
-        "text": "Throw so fast that the ground curves away: make it all the way around."
+        "text": "Launch so fast that the ground curves away: make it all the way around."
       }
     },
     {
@@ -127,7 +127,7 @@
   ],
   "intro": {
     "title": "Mission: miss the planet",
-    "body": "You now start on a high platform, 20 km up, so there is room to go around. Throw sideways instead of up. What if you throw so fast that the ground curves away as quickly as you fall?"
+    "body": "You now start on a high platform, 20 km up, so there is room to go around. Launch sideways instead of up. What if you launch so fast that the ground curves away as quickly as you fall?"
   },
   "recap": {
     "title": "What an orbit is",
