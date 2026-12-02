@@ -74,6 +74,15 @@ jobs:
           # No custom encryption: answer App Store Connect's export-compliance question up front.
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" \
             build/ios/MeerkitSpaceAcademy/MeerkitSpaceAcademy-Info.plist || true
+          # Automatic signing picks its own certificate: it needs the generic
+          # "Apple Development" identity and no pinned profile, in every configuration.
+          pbx=build/ios/MeerkitSpaceAcademy.xcodeproj/project.pbxproj
+          sed -i '' -e 's/"Apple Distribution"/"Apple Development"/g' \
+            -e 's/"iPhone Distribution"/"Apple Development"/g' \
+            -e 's/CODE_SIGN_STYLE = Manual;/CODE_SIGN_STYLE = Automatic;/g' \
+            -e 's/PROVISIONING_PROFILE_SPECIFIER = "[^"]*";/PROVISIONING_PROFILE_SPECIFIER = "";/g' \
+            -e 's/PROVISIONING_PROFILE = "[^"]*";/PROVISIONING_PROFILE = "";/g' "$pbx"
+          grep -E "CODE_SIGN|PROVISIONING" "$pbx" | sort | uniq -c
 
       - name: Write the API key
         run: |
@@ -94,8 +103,7 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Development" \
-            "CODE_SIGN_IDENTITY[sdk=iphoneos*]=Apple Development"
+            CODE_SIGN_IDENTITY="Apple Development"
 
       - name: Upload to TestFlight
         run: |
