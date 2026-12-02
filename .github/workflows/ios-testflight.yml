@@ -4,9 +4,9 @@
 # One-time setup (see README, "iOS and TestFlight"):
 #   Repository secrets:
 #     APPLE_TEAM_ID      10-character Team ID (developer.apple.com > Membership details)
-#     ASC_KEY_ID         App Store Connect API key ID
-#     ASC_ISSUER_ID      App Store Connect API issuer ID
-#     ASC_KEY_P8         contents of the AuthKey_XXXX.p8 file (the whole text)
+#     APP_STORE_CONNECT_KEY_ID      App Store Connect API key ID
+#     APP_STORE_CONNECT_ISSUER_ID   App Store Connect API issuer ID
+#     APP_STORE_CONNECT_API_KEY     contents of the AuthKey_XXXX.p8 file (the whole text)
 #   An app record in App Store Connect with bundle ID ws.labs.meerkit.
 name: iOS TestFlight
 
@@ -20,17 +20,19 @@ jobs:
     env:
       GODOT_VERSION: "4.4.1"
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Check the signing secrets are set
         run: |
           missing=""
-          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
-            if [ -z "${!v}" ]; then missing="$missing $v"; fi
+          for pair in APPLE_TEAM_ID:APPLE_TEAM_ID ASC_KEY_ID:APP_STORE_CONNECT_KEY_ID \
+              ASC_ISSUER_ID:APP_STORE_CONNECT_ISSUER_ID ASC_KEY_P8:APP_STORE_CONNECT_API_KEY; do
+            v="${pair%%:*}"; secret="${pair#*:}"
+            if [ -z "${!v}" ]; then missing="$missing $secret"; fi
           done
           if [ -n "$missing" ]; then
             echo "::error::Missing repository secrets:$missing (see the README, iOS and TestFlight)"

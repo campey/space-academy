@@ -98,7 +98,7 @@ TestFlight. Bundle ID: `ws.labs.meerkit`. One-time setup on the Apple side:
    **Admin** role (automatic signing on a build server needs it to create certificates and
    profiles). Download the `.p8` file once; note the Key ID and the Issuer ID.
 4. In the GitHub repo, Settings, Secrets and variables, Actions: add `APPLE_TEAM_ID`,
-   `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (paste the whole `.p8` file).
+   `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_API_KEY` (paste the whole `.p8` file).
 5. Run the workflow. When it finishes, the build appears in App Store Connect under TestFlight
    after Apple's processing; add testers there and they install with the TestFlight app.
 
