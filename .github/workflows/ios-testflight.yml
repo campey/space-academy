@@ -128,6 +128,14 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
+      - name: Show the distribution logs if the upload failed
+        if: failure()
+        run: |
+          for f in "$TMPDIR"/*.xcdistributionlogs/*.log; do
+            [ -f "$f" ] || continue
+            echo "== $f"; grep -iE "error|status|message|reason|bundle" "$f" | tail -40
+          done
+
       - name: Remove the API key
         if: always()
         run: rm -rf "$HOME/private_keys"
