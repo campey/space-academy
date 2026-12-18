@@ -144,3 +144,13 @@ naming card, apply levels, repack level, recap, then the star screen. Each level
 `reference` solution. `LessonLibrary` validates the file, and the test suite checks that
 every reference solution passes its own goals and earns 3 stars, so an unsolvable level
 fails CI. See `docs/superpowers/specs/` for the schema and goal types.
+
+## License
+
+Meerkit Space Academy is free and open source.
+
+- **Code** (and lesson content, scenes, tools and docs): [MIT](LICENSE).
+- **Art** (`art/`, `icon.png`, `docs/screenshots/`): [CC BY-SA 4.0](LICENSE-ART.md). Reuse it
+  with credit, and share adaptations under the same terms.
+- Third party: the [Godot](https://godotengine.org/license) engine and the
+  [GUT](addons/gut/LICENSE.md) test framework are MIT.
