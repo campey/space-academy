@@ -11,6 +11,13 @@ a slingshot mini-game, a burn mini-game and a launch-then-burn mini-game. Design
 | --- | --- | --- | --- |
 | ![](docs/screenshots/map.png) | ![](docs/screenshots/slingshot.png) | ![](docs/screenshots/naming-card.png) | ![](docs/screenshots/burn.png) |
 
+## Get it
+
+- **Android:** download the APK from the [latest release](https://github.com/campey/space-academy/releases/tag/v0.1.0)
+  (v0.1.0; every version is on the [releases page](https://github.com/campey/space-academy/releases)),
+  open it on your phone and allow installing from that source. Each release installs over the last.
+- **iPhone and iPad:** the beta is on TestFlight, Apple's beta app. A public join link is coming.
+
 ## Run it
 
 1. Install Godot 4.4.x, open the project folder, press Play (main scene is `app/main.tscn`).
@@ -25,8 +32,9 @@ min SDK 21) at `builds/meerkit-space-academy-debug.apk`; install it by sideloadi
 It needs Godot 4.4.1 plus its export templates, a JDK, the Android SDK and a debug
 keystore configured in Godot's Editor Settings. Two things that cost time: the project
 must have `textures/vram_compression/import_etc2_astc=true` (Godot reports a blank error
-without it), and the package id is `ws.labs.meerkit` (from labs.ws). The APK was built and signature-checked but **not yet run on a
-device**. iOS needs a Mac, Xcode and an Apple developer account and has not been tried.
+without it), and the package id is `ws.labs.meerkit` (from labs.ws). Releases are built by
+GitHub Actions instead (see Releases below), signed with the shared key in `signing/`.
+iOS builds go to TestFlight from GitHub Actions too (see iOS and TestFlight).
 
 ## Layout
 
