@@ -39,6 +39,19 @@ jobs:
             exit 1
           fi
 
+      - name: Use the newest Xcode (App Store Connect requires the iOS 26 SDK or later)
+        run: |
+          ls -d /Applications/Xcode_*.app
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)
+          major=$(basename "$xcode" | sed -E 's/Xcode_([0-9]+).*/\1/')
+          if [ "$major" -lt 26 ]; then
+            echo "::error::Newest Xcode here is $xcode; App Store Connect needs Xcode 26+. Try runs-on: macos-26."
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
       - name: Cache Godot
         uses: actions/cache@v4
         with:
