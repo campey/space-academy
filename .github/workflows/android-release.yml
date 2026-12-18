@@ -21,7 +21,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       GODOT_VERSION: "4.4.1"
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -119,16 +119,49 @@ jobs:
           "$ANDROID_SDK"/build-tools/35.0.1/apksigner verify --print-certs "$apk" | head -3
           echo "APK=$apk" >> "$GITHUB_ENV"
 
+      - name: Screenshots and a playtest video of this version
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri > /dev/null
+          export PATH="$HOME/godot:$PATH"
+          mkdir -p media/shots
+          xvfb-run -a -s "-screen 0 540x960x24" godot --path . --rendering-driver opengl3 \
+            -s tools/screenshot.gd -- "$PWD/media/shots" | grep saved || true
+          for pair in 01_map:map lesson1_b_drag:slingshot lesson1_c_card:naming-card lesson5_b_burn:burn; do
+            src="media/shots/${pair%%:*}.png"; dst="media/screenshot-${pair#*:}.png"
+            [ -f "$src" ] && cp "$src" "$dst"
+          done
+          ./scripts/playtest_video.sh "$PWD/media/playtest" 7 | tail -3
+          mv media/playtest/playtest.mp4 "media/playtest-$TAG.mp4"
+          ls -la media/*.png media/*.mp4
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="docs/releases/$TAG.md"
-          args=(--title "Meerkit Space Academy $TAG")
-          if [ -f "$notes" ]; then args+=(--notes-file "$notes"); else args+=(--generate-notes); fi
-          if [[ "$TAG" == v0.* ]]; then args+=(--prerelease); fi
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG"
+          notes="$RUNNER_TEMP/notes.md"
+          if [ -f "docs/releases/$TAG.md" ]; then cat "docs/releases/$TAG.md" > "$notes"; else : > "$notes"; fi
+          {
+            echo
+            echo "## Screenshots"
+            echo
+            for n in map slingshot naming-card burn; do
+              [ -f "media/screenshot-$n.png" ] && printf '<img src="%s/screenshot-%s.png" width="200" alt="%s"> ' "$base" "$n" "$n"
+            done
+            echo
+            echo
+            echo "## Playtest"
+            echo
+            echo "[Watch the full run-through](${base}/playtest-$TAG.mp4): the playtest bot plays all 12 nodes of this"
+            echo "version with simulated touch, at 2.5x speed, with a chapter per node."
+          } >> "$notes"
+          assets=("$APK" media/screenshot-*.png "media/playtest-$TAG.mp4")
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
+            gh release upload "$TAG" "${assets[@]}" --clobber
+            gh release edit "$TAG" --notes-file "$notes"
           else
-            gh release create "$TAG" "$APK" "${args[@]}" --target "${TARGET:-$GITHUB_SHA}"
+            args=(--title "Meerkit Space Academy $TAG" --notes-file "$notes")
+            if [ ! -f "docs/releases/$TAG.md" ]; then args+=(--generate-notes); fi
+            if [[ "$TAG" == v0.* ]]; then args+=(--prerelease); fi
+            gh release create "$TAG" "${assets[@]}" "${args[@]}" --target "${TARGET:-$GITHUB_SHA}"
           fi

@@ -134,3 +134,14 @@ func test_short_hops_get_a_close_up_view_of_the_ground() -> void:
 	assert_ne(frame.center, Vector2.ZERO)
 	var far := _hop(0, false)
 	assert_eq(LevelSim.view_frame(far).center, Vector2.ZERO, "long throws show the whole planet")
+
+
+func test_a_near_vertical_launch_predicts_the_height() -> void:
+	# Lesson 2's first level: launch straight up from the surface, no target.
+	var lv: Dictionary = {}
+	for lesson in LessonLibrary.load_all("res://lessons/unit1").lessons:
+		if lesson.id == "u1l2":
+			lv = lesson.levels[0]
+	assert_eq(lv.get("id"), "u1l2a")
+	var line := MissionMaths.live_line(lv, LevelSim.velocity_from(0.0, 1000.0))
+	assert_string_contains(line, "up to")

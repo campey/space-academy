@@ -11,6 +11,11 @@ a slingshot mini-game, a burn mini-game and a launch-then-burn mini-game. Design
 | --- | --- | --- | --- |
 | ![](docs/screenshots/map.png) | ![](docs/screenshots/slingshot.png) | ![](docs/screenshots/naming-card.png) | ![](docs/screenshots/burn.png) |
 
+**Full run-through:** the playtest bot plays all 12 nodes of v0.1.0 with simulated touch
+(4 minutes at 2.5x speed, a chapter per node).
+
+[![Watch the v0.1.0 playtest](docs/screenshots/playtest.png)](https://github.com/campey/space-academy/releases/download/v0.1.0/playtest-v0.1.0.mp4)
+
 ## Get it
 
 - **Android:** download the APK from the [latest release](https://github.com/campey/space-academy/releases/tag/v0.1.0)

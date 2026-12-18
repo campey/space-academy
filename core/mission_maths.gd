@@ -90,6 +90,10 @@ static func live_line(level: Dictionary, vel: Vector2) -> String:
 		if is_nan(phi):
 			return "Your aim: flat maths says %s, but it is too fast to come down (it would orbit)" % _km(flat_km * 1000.0)
 		var round_km := absf(deg_to_rad(phi)) * radius_m / 1000.0
+		if absf(psi) > deg_to_rad(80.0):
+			# Nearly straight up: how far it lands says little, how high it goes says a lot.
+			var el_up := OrbitMath.elements(level.planet.mu, LevelSim.start_pos(level), vel)
+			return "Your aim: up to %s, landing %s away" % [_km(el_up.apoapsis - radius_m), _km(flat_km * 1000.0)]
 		if absf(phi) < FLAT_LIMIT_DEG:
 			return "Your aim: flat-ground maths says it lands %s away" % _km(flat_km * 1000.0)
 		return "Your aim: flat maths says %s, the round planet says %s" % [_km(flat_km * 1000.0), _km(round_km * 1000.0)]
