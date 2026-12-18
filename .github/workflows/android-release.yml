@@ -1,5 +1,7 @@
 # Builds the Android APK and publishes it as a GitHub release when a version tag is pushed.
 #   git tag v0.2.0 && git push origin v0.2.0
+# Or run it from the Actions tab with a tag name: it builds the chosen branch and creates the
+# tag and release there if they do not exist yet (rebuilding an existing tag's APK otherwise).
 # Release notes come from docs/releases/<tag>.md when it exists, else GitHub generates them.
 # The APK is debug-signed with signing/debug.keystore, so each one installs over the last.
 name: Android release
@@ -10,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to (re)build, e.g. v0.1.0"
+        description: "Version tag to release, e.g. v0.1.0 (created on the chosen branch if new)"
         required: true
 
 permissions:
@@ -25,8 +27,15 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Build an existing tag's commit
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            git fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+            git checkout --detach "$TAG"
+          fi
+          echo "TARGET=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Work out the version from the tag
         run: |
@@ -121,5 +130,5 @@ jobs:
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
-            gh release create "$TAG" "$APK" "${args[@]}"
+            gh release create "$TAG" "$APK" "${args[@]}" --target "${TARGET:-$GITHUB_SHA}"
           fi

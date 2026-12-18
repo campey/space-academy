@@ -96,7 +96,8 @@ git tag v0.2.0 && git push origin v0.2.0
 The version name and code come from the tag (v1.2.3 is name 1.2.3, code 10203). Release
 notes come from `docs/releases/<tag>.md` if it exists. APKs are signed with the committed
 debug key in `signing/`, so each release installs over the last. To rebuild an existing
-tag, run the workflow from the Actions tab and give it the tag.
+tag, or to release without pushing a tag, run "Android release" from the Actions tab and
+give it the tag: it creates the tag on the branch you pick if it does not exist yet.
 
 ## iOS and TestFlight
 
