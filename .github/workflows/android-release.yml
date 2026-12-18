@@ -1,0 +1,125 @@
+# Builds the Android APK and publishes it as a GitHub release when a version tag is pushed.
+#   git tag v0.2.0 && git push origin v0.2.0
+# Release notes come from docs/releases/<tag>.md when it exists, else GitHub generates them.
+# The APK is debug-signed with signing/debug.keystore, so each one installs over the last.
+name: Android release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: "4.4.1"
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Work out the version from the tag
+        run: |
+          if ! [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tag $TAG is not of the form vMAJOR.MINOR.PATCH"; exit 1
+          fi
+          name="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+          code=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))
+          echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "Version $name (code $code)"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK build tools
+        run: |
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;35.0.1" "platforms;android-35" "platform-tools" > /dev/null
+          echo "ANDROID_SDK=$sdk" >> "$GITHUB_ENV"
+
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-android
+
+      - name: Install Godot and the Android export templates
+        run: |
+          if [ ! -x "$HOME/godot/godot" ]; then
+            mkdir -p "$HOME/godot" && cd "$HOME/godot"
+            base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+            curl -sSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+            unzip -q godot.zip && rm godot.zip
+            mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+            curl -sSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+            mkdir -p templates
+            unzip -q -j templates.tpz templates/android_debug.apk templates/android_release.apk templates/version.txt -d templates
+            rm templates.tpz
+          fi
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest" && cp "$HOME"/godot/templates/* "$dest/"
+
+      - name: Point Godot at the SDK, JDK and debug key
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          for f in editor_settings-4.tres editor_settings-4.4.tres; do
+            cat > "$HOME/.config/godot/$f" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_SDK"
+          export/android/debug_keystore = "$GITHUB_WORKSPACE/signing/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          SETTINGS
+          done
+          sed -i 's/^          //' "$HOME"/.config/godot/editor_settings-4*.tres
+          cat "$HOME/.config/godot/editor_settings-4.4.tres"
+
+      - name: Stamp the version into the export preset
+        run: |
+          sed -i "s|^version/code=.*|version/code=$VERSION_CODE|; s|^version/name=.*|version/name=\"$VERSION_NAME\"|" export_presets.cfg
+          grep -E "^version/(code|name)=" export_presets.cfg
+
+      - name: Export the APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/signing/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p builds
+          "$HOME/godot/godot" --headless --import > /dev/null 2>&1 || true
+          "$HOME/godot/godot" --headless --export-debug "Android debug" builds/meerkit-space-academy-debug.apk
+          apk="builds/meerkit-space-academy-$TAG.apk"
+          mv builds/meerkit-space-academy-debug.apk "$apk"
+          ls -la "$apk"
+          "$ANDROID_SDK"/build-tools/35.0.1/apksigner verify --print-certs "$apk" | head -3
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="docs/releases/$TAG.md"
+          args=(--title "Meerkit Space Academy $TAG")
+          if [ -f "$notes" ]; then args+=(--notes-file "$notes"); else args+=(--generate-notes); fi
+          if [[ "$TAG" == v0.* ]]; then args+=(--prerelease); fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" "${args[@]}"
+          fi

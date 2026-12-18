@@ -84,6 +84,20 @@ flat guess with the round-planet range formula, so learners see why curvature
 matters. Every recipe is checked against the simulator in
 `tests/unit/test_mission_maths.gd`.
 
+## Releases
+
+Pushing a version tag builds the Android APK on GitHub Actions and publishes it as a
+release (`.github/workflows/android-release.yml`):
+
+```
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+The version name and code come from the tag (v1.2.3 is name 1.2.3, code 10203). Release
+notes come from `docs/releases/<tag>.md` if it exists. APKs are signed with the committed
+debug key in `signing/`, so each release installs over the last. To rebuild an existing
+tag, run the workflow from the Actions tab and give it the tag.
+
 ## iOS and TestFlight
 
 An iOS build needs macOS and Apple signing, so it runs in GitHub Actions on a macOS runner:
