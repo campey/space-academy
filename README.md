@@ -21,7 +21,8 @@ a slingshot mini-game, a burn mini-game and a launch-then-burn mini-game. Design
 - **Android:** download the APK from the [latest release](https://github.com/campey/space-academy/releases/tag/v0.1.0)
   (v0.1.0; every version is on the [releases page](https://github.com/campey/space-academy/releases)),
   open it on your phone and allow installing from that source. Each release installs over the last.
-- **iPhone and iPad:** the beta is on TestFlight, Apple's beta app. A public join link is coming.
+- **iPhone and iPad:** [join the TestFlight beta](https://testflight.apple.com/join/ZxJxSyd2). Install Apple's TestFlight app first, then open
+  the link on your phone.
 
 ## Run it
 
